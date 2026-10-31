@@ -22,7 +22,7 @@ import (
 	"github.com/nim-sam/gitport/ui/ssh_tui/form"
 	"github.com/nim-sam/gitport/ui/ssh_tui/help"
 	serverlogs "github.com/nim-sam/gitport/ui/ssh_tui/server_logs"
-	serveroverview "github.com/nim-sam/gitport/ui/ssh_tui/server_overview"
+	serversettings "github.com/nim-sam/gitport/ui/ssh_tui/server_settings"
 	userdetail "github.com/nim-sam/gitport/ui/ssh_tui/user_detail"
 	userlist "github.com/nim-sam/gitport/ui/ssh_tui/user_list"
 )
@@ -101,8 +101,8 @@ type Model struct {
 	leftWidth  int
 	rightWidth int
 
-	// Server overview dashboard
-	serverOverview serveroverview.Model
+	// Server settings window
+	serverOverview serversettings.Model
 
 	// Commit graph
 	commitGraph commitgraph.Model
@@ -159,7 +159,7 @@ func New(users []model.User, commits []model.Commit, logs []model.Log, width, he
 
 	u := userlist.New(users)
 
-	so := serveroverview.New()
+	so := serversettings.New()
 	so.SetEditable(current.AccessLevel.CanManage())
 
 	cg := commitgraph.New(commits)

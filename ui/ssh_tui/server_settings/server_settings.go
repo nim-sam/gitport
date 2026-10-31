@@ -1,4 +1,4 @@
-package serveroverview
+package serversettings
 
 import (
 	"os"
