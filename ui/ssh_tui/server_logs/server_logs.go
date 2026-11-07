@@ -5,6 +5,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/nim-sam/gitport/internal/model"
+	_ "github.com/nim-sam/gitport/pkg/sizable"
 	"github.com/nim-sam/gitport/ui"
 )
 

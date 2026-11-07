@@ -11,6 +11,7 @@ import (
 
 	lipglosstable "github.com/charmbracelet/lipgloss/table"
 	"github.com/nim-sam/gitport/internal/model"
+	_ "github.com/nim-sam/gitport/pkg/sizable"
 	"github.com/nim-sam/gitport/ui"
 )
 

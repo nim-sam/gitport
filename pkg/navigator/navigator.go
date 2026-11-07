@@ -16,7 +16,8 @@ type Model struct {
 }
 
 // Dimension setter
-func (m *Model) Width(width int) { m.width = width }
+func (m *Model) Width(width int)   { m.width = width }
+func (m *Model) Height(height int) {}
 
 type Styles struct {
 	Title        lipgloss.Style

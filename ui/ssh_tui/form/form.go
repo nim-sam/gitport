@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/nim-sam/gitport/internal/model"
 	"github.com/nim-sam/gitport/pkg/selector"
+	_ "github.com/nim-sam/gitport/pkg/sizable"
 	"github.com/nim-sam/gitport/ui"
 )
 

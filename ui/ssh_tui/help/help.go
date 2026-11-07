@@ -5,6 +5,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/nim-sam/gitport/pkg/navigator"
+	_ "github.com/nim-sam/gitport/pkg/sizable"
 )
 
 type Model struct {

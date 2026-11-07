@@ -12,6 +12,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/nim-sam/gitport/internal/model"
 	"github.com/nim-sam/gitport/ui"
+
+	_ "github.com/nim-sam/gitport/pkg/sizable"
 )
 
 const (
