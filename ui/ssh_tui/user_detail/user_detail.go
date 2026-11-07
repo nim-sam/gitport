@@ -130,7 +130,7 @@ func (m *Model) resize() {
 	}
 
 	m.table.SetWidth(inner)
-	m.table.SetHeight(m.height - 11)
+	m.table.SetHeight(m.height - 9)
 }
 
 func (m Model) View() string {
