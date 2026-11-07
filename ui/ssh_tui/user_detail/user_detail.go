@@ -36,14 +36,6 @@ const (
 	cellPadding  = 2
 )
 
-// Vertical budget of the panel. The activity row is the username plus one line
-// per tracked action; chromeLines covers the top border, the divider between
-// the two rows and the bottom border. Everything left over is commit table.
-const (
-	activityLines = 1 + 3
-	chromeLines   = 3
-)
-
 var (
 	labelStyle = lipgloss.NewStyle().Foreground(ui.Palette.FgMuted)
 	valueStyle = lipgloss.NewStyle().Foreground(ui.Palette.Fg)
