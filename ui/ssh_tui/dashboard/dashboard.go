@@ -60,7 +60,7 @@ const (
 type tabFocus int
 
 const (
-	serverOverview tabFocus = iota
+	serverSettings tabFocus = iota
 	userManagement
 	commitHistory
 	serverLogs
@@ -69,6 +69,9 @@ const (
 // Dashboard Model
 
 type Model struct {
+
+	// Stores panel dimensions and handles resizing
+	dimensions DimensionSpecs
 
 	// UserList-related specs
 	userList userlist.Model
@@ -102,7 +105,7 @@ type Model struct {
 	rightWidth int
 
 	// Server settings window
-	serverOverview serversettings.Model
+	serverSettings serversettings.Model
 
 	// Commit graph
 	commitGraph commitgraph.Model
@@ -151,6 +154,8 @@ const (
 // injected lookup.
 func New(users []model.User, commits []model.Commit, logs []model.Log, width, height int, current model.User) Model {
 
+	dim := DimensionSpecs{}
+
 	nav := navigator.New()
 	nav.Title = "GitPort"
 	nav.SetTabs(" Overview", " User Management", " Commit History", "󱘲 Logs")
@@ -180,9 +185,10 @@ func New(users []model.User, commits []model.Commit, logs []model.Log, width, he
 
 	// Return new dashboard model
 	m := Model{
+		dimensions:                dim,
 		commitViewport:            v,
 		navigator:                 nav,
-		serverOverview:            so,
+		serverSettings:            so,
 		commitGraph:               cg,
 		userList:                  u,
 		userDetail:                ud,
@@ -218,72 +224,31 @@ func New(users []model.User, commits []model.Commit, logs []model.Log, width, he
 // resize propagates a terminal resize down to every sub-model, deriving the
 // dashboard, inner interface and panel dimensions from the given screen size.
 func (m *Model) resize(width, height int) {
-	if width <= 0 {
-		width = fallbackWidth
-	}
-	if height <= 0 {
-		height = fallbackHeight
-	}
 
-	// Terminal window dimensions
-	m.screenWidth = width - 2
-	m.screenHeight = height - 2
+	// Update dimensions
+	m.dimensions.Update(width, height)
 
-	// Application interface dimensions
-	m.innerWidth = int(float32(m.screenWidth) * 0.90)
-	m.innerHeight = int(float32(m.screenHeight) * 0.60)
+	// Overview Tab
+	m.dimensions.ServerSettings.ApplyTo(&m.serverSettings)
+	m.dimensions.CommitGraph.ApplyTo(&m.commitGraph)
 
-	// Left-Right panel dimensions
-	m.leftWidth = int(float32(m.innerWidth) * 0.50)
-	m.rightWidth = m.innerWidth - m.leftWidth - 2
+	// User Management Tab
+	m.dimensions.UserList.ApplyTo(&m.userList)
+	m.dimensions.UserDetails.ApplyTo(&m.userDetail)
+	m.dimensions.UserCreationForm.ApplyTo(&m.userCreationForm)
+	m.dimensions.UserModificationForm.ApplyTo(&m.userModificationForm)
+	m.dimensions.ConfirmUserDeletionForm.ApplyTo(&m.confirmUserDeletionDialog)
 
-	m.serverOverview.Width(m.leftWidth)
-	m.serverOverview.Height(m.innerHeight)
+	// Commit History
+	m.dimensions.CommitHistory.ApplyTo(&m.commitHistory)
+	m.dimensions.CommitViewport.ApplyTo(&m.commitViewport)
 
-	m.commitGraph.Height(m.innerHeight)
-	m.commitGraph.Width(m.rightWidth)
+	// Server Logs
+	m.dimensions.ServerLogs.ApplyTo(&m.serverLogs)
 
-	// commitViewport inherits dimensions from right panel
-	m.commitViewport.Height(m.innerHeight + 2)
-	m.commitViewport.Width(m.rightWidth + 2)
-
-	// UserDetail draws its own border, so it is sized to the panel's full outer
-	// dimensions rather than the inner content box.
-	m.userDetail.Width(m.rightWidth + 2)
-	m.userDetail.Height(m.innerHeight + 2)
-
-	// m.userDetail.SetSize(m.rightWidth+2, m.innerHeight+2)
-
-	// Navigator inherits width from inner width
-	m.navigator.Width(m.innerWidth)
-
-	// UserList inherits dimensions from left panel
-	m.userList.Height(m.innerHeight)
-	m.userList.Width(m.leftWidth)
-	m.userList.ListModel.SetSize(m.leftWidth, m.innerHeight)
-
-	// UserCreationForm inherits dimensions from right panel
-	m.userCreationForm.Width(m.rightWidth)
-	m.userCreationForm.Height(int(float32(m.innerHeight) * 2 / 3))
-
-	// UserModificatoinForm inherits dimensions from right panel
-	m.userModificationForm.Width(m.rightWidth)
-	m.userModificationForm.Height(int(float32(m.innerHeight) * 2 / 3))
-
-	// Dialog inherits dimensions from right panel
-	m.confirmUserDeletionDialog.Width(m.rightWidth)
-	m.confirmUserDeletionDialog.Height(int(float32(m.innerHeight) * 2 / 3))
-
-	// CommitHistory inherits dimensions from full panel
-	m.commitHistory.Height(m.innerHeight)
-	m.commitHistory.Width(m.leftWidth)
-
-	// ServerLogs inherits dimensions from full panel
-	m.serverLogs.Width(m.innerWidth)
-	m.serverLogs.Height(m.innerHeight)
-
-	// Help inherits dimentions from innerWidth
-	m.help.Width(m.innerWidth)
+	// UI Elements
+	m.dimensions.Navigator.ApplyTo(&m.navigator)
+	m.dimensions.Help.ApplyTo(&m.help)
 }
 
 // currentRole re-reads the authenticated user's access level from the database
@@ -540,8 +505,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Re-check the permission to edit the server config whenever the
 			// overview tab is entered, so a role change applies without a
 			// reconnect.
-			if m.tab == serverOverview {
-				m.serverOverview.SetEditable(m.canManage())
+			if m.tab == serverSettings {
+				m.serverSettings.SetEditable(m.canManage())
 			}
 		}
 	}
@@ -549,8 +514,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Passing messages to dashboard sub-models
 	var SubmodelUpdateCmd tea.Cmd
 	switch m.tab {
-	case serverOverview:
-		m.serverOverview, SubmodelUpdateCmd = m.serverOverview.Update(msg)
+	case serverSettings:
+		m.serverSettings, SubmodelUpdateCmd = m.serverSettings.Update(msg)
 		cmds = append(cmds, SubmodelUpdateCmd)
 	case userManagement:
 
@@ -638,7 +603,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	// Tab switching is suppressed while the server config form has unsaved
 	// changes, so editing cannot be abandoned accidentally.
-	if !(m.tab == serverOverview && m.serverOverview.Editing() && isTabKey(msg)) {
+	if !(m.tab == serverSettings && m.serverSettings.Editing() && isTabKey(msg)) {
 		var navCmd tea.Cmd
 		if m.state == DefaultState {
 			m.navigator, navCmd = m.navigator.Update(msg)
@@ -661,8 +626,8 @@ func (m Model) View() string {
 
 	switch m.tab {
 	// Server Overview Tab
-	case serverOverview:
-		leftPanelContent = m.serverOverview.View()
+	case serverSettings:
+		leftPanelContent = m.serverSettings.View()
 		rightPanelContent = m.commitGraph.View()
 	// User Management Tab
 	case userManagement:
@@ -705,64 +670,51 @@ func (m Model) View() string {
 	panelStyleBlurred := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(ui.Palette.Border).
-		Height(m.innerHeight).
+		Height(m.dimensions.InnerWindow.Height()).
 		AlignHorizontal(lipgloss.Left)
 
 	panelStyleFocused := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(ui.Palette.SelectedBorder).
-		Height(m.innerHeight).
+		Height(m.dimensions.InnerWindow.Height()).
 		AlignHorizontal(lipgloss.Left)
 
 	blankStyle := lipgloss.NewStyle().
-		Width(m.rightWidth + 2).
-		Height(m.innerHeight + 2)
+		Width(m.dimensions.RightHalf.Width()).
+		Height(m.dimensions.InnerWindow.Height())
 
 	// Panel styling per tab and panel focus
 
 	switch m.tab {
-	case serverOverview:
-		leftPanelStyle = blankStyle.Width(m.leftWidth + 2)
+	case serverSettings:
+		leftPanelStyle = blankStyle.Width(m.dimensions.LeftHalf.Width() + 2)
 		rightPanelStyle = blankStyle
 	case userManagement:
-		// switch m.focus {
-		// case leftPanel:
-		// 	leftPanelStyle = panelStyleFocused.Width(m.leftWidth)
-		// default:
-		// 	leftPanelStyle = panelStyleBlurred.Width(m.leftWidth)
-		// }
-
-		// Left Panel blurred by default (no need for panel focus toggling)
-		leftPanelStyle = panelStyleBlurred.Width(m.leftWidth)
+		leftPanelStyle = panelStyleBlurred.Width(m.dimensions.LeftHalf.Width())
 		rightPanelStyle = blankStyle
 	case commitHistory:
 		switch m.focus {
 		case leftPanel:
-			leftPanelStyle = panelStyleFocused.Width(m.leftWidth)
+			leftPanelStyle = panelStyleFocused.Width(m.dimensions.LeftHalf.Width())
 		default:
-			leftPanelStyle = panelStyleBlurred.Width(m.leftWidth)
+			leftPanelStyle = panelStyleBlurred.Width(m.dimensions.LeftHalf.Width())
 		}
 		rightPanelStyle = blankStyle
 	case serverLogs:
 		switch m.focus {
 		case fullPanel:
 			fullPanelStyle = panelStyleBlurred.
-				Width(m.innerWidth).
+				Width(m.dimensions.InnerWindow.Width()).
 				AlignVertical(lipgloss.Center).
 				AlignHorizontal(lipgloss.Center).
 				Foreground(ui.Palette.FgMuted)
-			// default:
-			// 	fullPanelStyle = panelStyleBlurred.
-			// 		Width(m.innerWidth).
-			// 		AlignVertical(lipgloss.Center).
-			// 		Foreground(ui.Palette.FgMuted)
 		}
 	}
 
 	// Pop-up window styling
 	popUpStyle := lipgloss.NewStyle().
-		Width(m.rightWidth).
-		Height(int(float32(m.innerHeight) * 2.0 / 3.0)).
+		Width(m.dimensions.RightHalf.Width()).
+		Height(int(float32(m.dimensions.InnerWindow.Height()) * 2.0 / 3.0)).
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(ui.Palette.Border)
 
@@ -772,7 +724,7 @@ func (m Model) View() string {
 
 	// HelpBar Styling
 	helpBarStyle := lipgloss.NewStyle().
-		Width(m.innerWidth).
+		Width(m.dimensions.InnerWindow.Width()).
 		Padding(1, 0, 0, 0)
 
 	// Confirm User Deletion dialog window styling
@@ -795,8 +747,8 @@ func (m Model) View() string {
 	// Terminal window-sized application container, that will be containing
 	// the left and right panels, centered vertically and horizontally
 	dashBoardStyle := lipgloss.NewStyle().
-		Width(m.screenWidth).
-		Height(m.screenHeight).
+		Width(m.dimensions.TerminalWindow.Width()).
+		Height(m.dimensions.TerminalWindow.Height()).
 		Align(lipgloss.Center, lipgloss.Center)
 
 	// Aggregating panels and UI elements to form dashboard view
@@ -814,7 +766,7 @@ func (m Model) View() string {
 	// Setup configuarion with respect to tab focused
 
 	switch m.tab {
-	case serverOverview:
+	case serverSettings:
 		screenSetup = splitScreenSetup
 	case userManagement:
 		screenSetup = splitScreenSetup
@@ -839,21 +791,21 @@ func (m Model) View() string {
 	switch m.state {
 	case CreateState:
 		popUpContent = m.userCreationForm.View()
-		popUpWidth = m.rightWidth
-		popUpHeight = int(float32(m.innerHeight) * 2 / 3)
+		popUpWidth = m.dimensions.RightHalf.Width()
+		popUpHeight = int(float32(m.dimensions.InnerWindow.Height()) * 2 / 3)
 	case EditState:
 		popUpContent = m.userModificationForm.View()
-		popUpWidth = m.rightWidth
-		popUpHeight = int(float32(m.innerHeight) * 2 / 3)
+		popUpWidth = m.dimensions.RightHalf.Width()
+		popUpHeight = int(float32(m.dimensions.InnerWindow.Height()) * 2 / 3)
 	case DeleteState:
 		popUpContent = m.confirmUserDeletionDialog.View()
-		popUpWidth = m.rightWidth
-		popUpHeight = int(float32(m.innerHeight) * 2 / 3)
+		popUpWidth = m.dimensions.RightHalf.Width()
+		popUpHeight = int(float32(m.dimensions.InnerWindow.Height()) * 2 / 3)
 	}
 	toInject := strings.Split(popUpStyle.Render(popUpContent), "\n")
 
-	x_coord := int((1.0 / 2.0) * float32(m.screenWidth-popUpWidth-2))
-	y_coord := int((1.0 / 2.0) * float32(m.screenHeight-popUpHeight-2))
+	x_coord := int((1.0 / 2.0) * float32(m.dimensions.TerminalWindow.Width()-popUpWidth-2))
+	y_coord := int((1.0 / 2.0) * float32(m.dimensions.TerminalWindow.Height()-popUpHeight-2))
 
 	if m.state == CreateState || m.state == EditState || m.state == DeleteState {
 		output = overlay.Block(output, toInject, y_coord, x_coord)
