@@ -83,8 +83,8 @@ func (m Model) Init() tea.Cmd {
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 	// Set dimensions
-	m.viewport.Height = m.height - 4
-	m.viewport.Width = m.width - 6
+	m.viewport.Height = m.height - 2
+	m.viewport.Width = m.width - 4
 
 	switch msg := msg.(type) {
 
@@ -123,8 +123,8 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 func (m Model) View() string {
 
 	diffContainer := lipgloss.NewStyle().
-		Height(m.height-4).
-		Width(m.width-4).
+		Height(m.height-2).
+		Width(m.width-2).
 		Padding(0, 1)
 
 	diffTitle := truncateTitle("["+m.commitHashShort+"] "+m.commitMsg, m.width-4)
