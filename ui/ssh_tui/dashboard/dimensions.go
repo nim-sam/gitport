@@ -74,7 +74,7 @@ func (d *DimensionSpecs) Update(width int, height int) {
 	d.LeftHalf.width = int(float32(d.InnerWindow.width) * 0.5)
 	d.LeftHalf.height = d.InnerWindow.height
 
-	d.RightHalf.width = d.InnerWindow.width - d.LeftHalf.width - 2
+	d.RightHalf.width = d.InnerWindow.width - d.LeftHalf.width
 	d.RightHalf.height = d.InnerWindow.height
 
 	d.PopUp.width = d.RightHalf.width
