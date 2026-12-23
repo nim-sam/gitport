@@ -1,7 +1,7 @@
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
-.PHONY: build init start install uninstall
+.PHONY: build init start install uninstall test-e2e
 
 install: build
 	sudo install -Dm755 bin/gitport/main $(BINDIR)/gitport
@@ -18,3 +18,8 @@ start:
 
 uninstall:
 	sudo rm -f $(BINDIR)/gitport
+
+# End-to-end test: two containers on a private network clone, push, pull and
+# open the ssh dashboard. Needs Docker or Podman (GITPORT_E2E_ENGINE=podman).
+test-e2e:
+	go test -tags e2e -v -count=1 ./test/e2e/
