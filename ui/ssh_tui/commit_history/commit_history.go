@@ -19,12 +19,15 @@ import (
 
 // Commit History Model
 type Model struct {
-	selectedCommit int
-	ListModel      list.Model
-	commits        []model.Commit
-	width          int
-	height         int
-	focused        bool
+	ListModel list.Model
+	commits   []model.Commit
+	width     int
+	height    int
+	focused   bool
+
+	// Hash of the commit last announced through a CommitSelectionMsg. A new
+	// message is only emitted when the selection moves away from it.
+	selectedHash string
 }
 
 // Dimension setters
@@ -47,14 +50,21 @@ func (c Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	// Update list model
 	c.ListModel.SetSize(c.width, c.height)
 
+	// The selection message is addressed to the commit viewport. Reacting to it
+	// here would emit another one, starting a message loop that never ends and
+	// piles up with every selection (#3).
+	if _, ok := msg.(CommitSelectionMsg); ok {
+		return c, nil
+	}
+
 	if c.focused {
 		c.ListModel, _ = c.ListModel.Update(msg)
 
-		// Send currently selected commit instance through a CommitSelectionMsg upon
-		// updating the list model
-		cmd = newCommitSelectionMsg(
-			c.GetCurrentCommit(),
-		)
+		// Announce the selected commit only when the selection actually changed
+		if commit := c.GetCurrentCommit(); commit.Hash != c.selectedHash {
+			c.selectedHash = commit.Hash
+			cmd = newCommitSelectionMsg(commit)
+		}
 	}
 
 	return c, cmd
