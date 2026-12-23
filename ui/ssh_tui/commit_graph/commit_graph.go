@@ -10,6 +10,7 @@ import (
 	"github.com/NimbleMarkets/ntcharts/v2/canvas/runes"
 	"github.com/NimbleMarkets/ntcharts/v2/linechart/timeserieslinechart"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/nim-sam/gitport/internal/model"
 	"github.com/nim-sam/gitport/ui"
 
@@ -44,8 +45,6 @@ const (
 	titleRows       = 1
 	statsRows       = 2
 	xTitleRows      = 1
-
-	minStatWidth = 12
 
 	defaultOuterWidth  = 70
 	defaultOuterHeight = 20
@@ -92,8 +91,8 @@ type Model struct {
 func (m *Model) Width(width int) {
 	m.outerWidth = width
 
-	m.innerWidth = max(m.outerWidth-tableBorderCols, minStatWidth*3)
-	m.width = m.innerWidth - yGutter - 2*graphPadX
+	m.innerWidth = max(m.outerWidth-tableBorderCols, 1)
+	m.width = max(m.innerWidth-yGutter-2*graphPadX, 1)
 	m.rebuild()
 }
 func (m *Model) Height(height int) {
@@ -278,14 +277,20 @@ func (m Model) statsView() string {
 		return ""
 	}
 
+	// Cells are truncated rather than wrapped so the row stays exactly
+	// statsRows tall, keeping the widget within its allotted height.
+	cellWidth := max(m.innerWidth/len(m.stats), 1)
 	cell := lipgloss.NewStyle().
-		Width(max(m.innerWidth/len(m.stats), minStatWidth)).
+		Width(cellWidth).
+		MaxWidth(cellWidth).
 		AlignHorizontal(lipgloss.Center)
 
 	cells := make([]string, 0, len(m.stats))
 	for _, s := range m.stats {
+		label := ansi.Truncate(s.label, cellWidth, "…")
+		value := ansi.Truncate(s.value, cellWidth, "…")
 		cells = append(cells, cell.Render(
-			statLabelStyle.Render(s.label)+"\n"+statValueStyle.Render(s.value)))
+			statLabelStyle.Render(label)+"\n"+statValueStyle.Render(value)))
 	}
 	return lipgloss.JoinHorizontal(lipgloss.Top, cells...)
 }
@@ -308,8 +313,10 @@ func (m Model) View() string {
 			if row == 1 {
 				s = s.
 					Height(m.midHeight).
-					AlignVertical(lipgloss.Center).
-					Padding(0, graphPadX) // left and right only
+					// No cell padding: the table wraps padded rows at some
+					// widths. m.width already reserves 2*graphPadX, and the
+					// centered cell turns that into the side gutters.
+					AlignVertical(lipgloss.Center)
 			}
 			return s
 		}).
