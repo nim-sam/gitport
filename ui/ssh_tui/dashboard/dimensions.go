@@ -30,6 +30,10 @@ type DimensionSpecs struct {
 	LeftHalf  dimension
 	RightHalf dimension
 
+	/* Left third / Right two-thirds panel configuration */
+	LeftThird      dimension
+	RightTwoThirds dimension
+
 	// Pop-up window dimensions
 	PopUp dimension
 
@@ -74,6 +78,12 @@ func (d *DimensionSpecs) Update(width int, height int) {
 	d.LeftHalf.width = int(float32(d.InnerWindow.width) * 0.5)
 	d.LeftHalf.height = d.InnerWindow.height
 
+	d.LeftThird.width = min(d.LeftHalf.width+2, 50)
+	d.LeftThird.height = d.InnerWindow.height
+
+	d.RightTwoThirds.width = d.InnerWindow.width + 2 - d.LeftThird.width
+	d.RightTwoThirds.height = int(float32(d.InnerWindow.height))
+
 	d.RightHalf.width = d.InnerWindow.width - d.LeftHalf.width
 	d.RightHalf.height = d.InnerWindow.height
 
@@ -83,8 +93,8 @@ func (d *DimensionSpecs) Update(width int, height int) {
 	/* UI Tabs */
 
 	// Server Settings
-	d.ServerSettings = d.LeftHalf
-	d.CommitGraph = d.RightHalf
+	d.ServerSettings = d.LeftThird
+	d.CommitGraph = d.RightTwoThirds
 
 	// User mangements
 	d.UserList = d.LeftHalf

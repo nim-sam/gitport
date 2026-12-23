@@ -687,8 +687,8 @@ func (m Model) View() string {
 
 	switch m.tab {
 	case serverSettings:
-		leftPanelStyle = blankStyle.Width(m.dimensions.LeftHalf.Width() + 2)
-		rightPanelStyle = blankStyle
+		leftPanelStyle = blankStyle.Width(m.dimensions.LeftThird.Width())
+		rightPanelStyle = blankStyle.Width(m.dimensions.RightTwoThirds.Width())
 	case userManagement:
 		leftPanelStyle = panelStyleBlurred.Width(m.dimensions.LeftHalf.Width())
 		rightPanelStyle = blankStyle

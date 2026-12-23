@@ -164,7 +164,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 func (m Model) View() string {
 
-	contentContainers := lipgloss.NewStyle().Width(m.width).Height(m.height - 6).AlignHorizontal(lipgloss.Center).AlignVertical(lipgloss.Center)
+	contentContainers := lipgloss.NewStyle().Width(m.width - 2).Height(m.height - 6).AlignHorizontal(lipgloss.Center).AlignVertical(lipgloss.Center)
 
 	content := m.displayView()
 	if m.editing {
@@ -178,7 +178,7 @@ func (m Model) View() string {
 	).BorderRow(
 		true,
 	).Width(
-		m.width+2,
+		m.width,
 	).Height(
 		m.height,
 	).Rows(
@@ -186,7 +186,7 @@ func (m Model) View() string {
 			lipgloss.NewStyle().
 				Bold(true).
 				AlignHorizontal(lipgloss.Center).
-				Width(m.width).
+				Width(m.width - 2).
 				Foreground(ui.Palette.FgHighlight).
 				Render("Settings"),
 		},
@@ -230,7 +230,7 @@ func (m Model) inputsView() string {
 }
 
 func (m Model) footerView() string {
-	hintStyle := lipgloss.NewStyle().Foreground(ui.Palette.FgMuted).Width(m.width).Height(3).AlignHorizontal(lipgloss.Center).AlignVertical(lipgloss.Center)
+	hintStyle := lipgloss.NewStyle().Foreground(ui.Palette.FgMuted).Width(m.width - 2).Height(3).AlignHorizontal(lipgloss.Center).AlignVertical(lipgloss.Center)
 
 	switch {
 	case m.errMsg != "":
