@@ -66,6 +66,9 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		// Send button selection through tea command
 		case "enter":
 			cmd = newButtonSelectionMsg(m.selectedButton == confirm)
+		// Closing the dialog counts as pressing cancel
+		case "esc":
+			cmd = newButtonSelectionMsg(false)
 		}
 	}
 

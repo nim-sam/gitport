@@ -315,6 +315,25 @@ func (m *Model) showUser(user model.User) {
 	m.userDetail.SetCommits(m.userCommits(user))
 }
 
+// closePopUp closes whichever pop-up is open, resetting it for the next time it
+// opens, and returns the dashboard to its default state. Every way a pop-up can
+// end (confirmed, cancelled, or toggled shut with its shortcut) goes through
+// here.
+func (m *Model) closePopUp() {
+	switch m.state {
+	case CreateState:
+		m.userCreationForm.ClearInputs()
+		m.userCreationForm.ResetSelection()
+	case EditState:
+		m.userModificationForm.ClearInputs()
+		m.userModificationForm.SetAccessLocked(false, model.ReadOnly)
+	case DeleteState:
+		m.confirmUserDeletionDialog.ResetSelection()
+	}
+	m.state = DefaultState
+	m.focus = leftPanel
+}
+
 // protectedOwner reports whether target is the Owner and not the current user.
 // Such users may not be edited or deleted by anyone else.
 func (m Model) protectedOwner(target model.User) bool {
@@ -386,9 +405,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case userManagement:
 					switch m.state {
 					case CreateState:
-						m.state = DefaultState
-						m.focus = leftPanel
-						m.userCreationForm.ClearInputs()
+						m.closePopUp()
 					case DefaultState:
 						m.state = CreateState
 					}
@@ -402,10 +419,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case userManagement:
 					switch m.state {
 					case EditState:
-						m.state = DefaultState
-						m.focus = leftPanel
-						m.userModificationForm.ClearInputs()
-						m.userModificationForm.SetAccessLocked(false, model.ReadOnly)
+						m.closePopUp()
 					case DefaultState:
 						// Fetch currently selected user from the database so the
 						// owner check reflects its current, not listed, role.
@@ -443,10 +457,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 				}
 			}
+		// Pop-ups and input-capturing sub-models handle esc themselves; here it
+		// only returns focus from the commit diff to the commit list
 		case "esc":
-			m.state = DefaultState
-			m.userCreationForm.ClearInputs()
-			m.focus = leftPanel
+			if m.tab == commitHistory && m.state == DefaultState {
+				m.focus = leftPanel
+			}
 		// Switching focus between left and right panels
 		case "enter":
 			switch m.tab {
@@ -475,14 +491,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				m.userList.UpdateUsers(repository.UserRepo.Load())
 			}
-
-			// Return to default state
-			m.state = DefaultState
-			m.focus = leftPanel
-		} else {
-			m.state = DefaultState
-			m.focus = leftPanel
 		}
+		m.closePopUp()
 	// Handles user creation/modification forms
 	case form.UserFormConfirmationMsg:
 		if m.canManage() {
@@ -496,14 +506,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				repository.UserRepo.Save(newUser)
 				m.userList.UpdateUsers(repository.UserRepo.Load())
-
-				// Clear inupts, reset selection
-				m.userCreationForm.ClearInputs()
-				m.userCreationForm.ResetSelection()
-
-				// Return to default state
-				m.state = DefaultState
-				m.focus = leftPanel
+				m.closePopUp()
 			case EditState:
 				// Updates fields of currently selected user and reload
 				// users from database. The target's role is re-read so a user
@@ -519,11 +522,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.userList.UpdateUsers(repository.UserRepo.Load())
 				}
 
-				// Return to default state
-				m.state = DefaultState
-				m.focus = leftPanel
+				m.closePopUp()
 			}
 		}
+	// A form was cancelled
+	case form.UserFormCancellationMsg:
+		m.closePopUp()
 	case navigator.TabSelectionMsg:
 		if m.state == DefaultState {
 			previousTab := m.tab

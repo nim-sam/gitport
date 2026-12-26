@@ -61,6 +61,8 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		m.errMsg = ""
 
 		switch msg.String() {
+		case "esc":
+			cmds = append(cmds, newUserFormCancellationMsg())
 		case "up":
 			m.selectedInput = m.prevFocusIndex()
 		case "down":
