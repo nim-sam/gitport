@@ -16,6 +16,10 @@ type Model struct {
 	height    int
 	ListModel list.Model
 	UserData  []model.User
+
+	// User last announced through a UserSelectionMsg. A new message is only
+	// emitted when the highlighted user differs from it.
+	selectedUser model.User
 }
 
 // Dimension setters
@@ -23,12 +27,35 @@ func (m *Model) Width(width int)   { m.width = width }
 func (m *Model) Height(height int) { m.height = height }
 
 func (u Model) Init() tea.Cmd {
-	return nil
+	// Announce the initially highlighted user
+	return newUserSelectionMsg(u.selectedUser)
 }
 
 func (u Model) Update(msg tea.Msg) (Model, tea.Cmd) {
-	u.ListModel, _ = u.ListModel.Update(msg)
-	return u, nil
+
+	// The selection message is addressed to the user detail panel; reacting to
+	// it here would emit another one
+	if _, ok := msg.(UserSelectionMsg); ok {
+		return u, nil
+	}
+
+	var listCmd tea.Cmd
+	u.ListModel, listCmd = u.ListModel.Update(msg)
+
+	return u, tea.Batch(listCmd, u.announceSelection())
+}
+
+// announceSelection returns a UserSelectionMsg command when the highlighted
+// user differs from the last one announced, and nil otherwise. The whole user
+// is compared rather than its ID, so an edit to the highlighted user (applied
+// through UpdateUsers) is announced as well.
+func (u *Model) announceSelection() tea.Cmd {
+	current, _ := u.GetSelectedUser()
+	if current == u.selectedUser {
+		return nil
+	}
+	u.selectedUser = current
+	return newUserSelectionMsg(current)
 }
 
 func (u Model) View() string {
@@ -122,6 +149,9 @@ func New(users []model.User) Model {
 
 	// Injecting user data into list model
 	ul.UpdateUsers(users)
+
+	// Init announces the initially highlighted user, so it counts as announced
+	ul.selectedUser, _ = ul.GetSelectedUser()
 
 	return ul
 }

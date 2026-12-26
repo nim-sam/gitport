@@ -4,6 +4,7 @@ import "strings"
 
 // CommitItem implements list.Item interface
 type CommitItem struct {
+	id      string // full commit hash, resolves the item back to its commit
 	author  string
 	hash    string
 	message string

@@ -58,13 +58,16 @@ func (c Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	}
 
 	if c.focused {
-		c.ListModel, _ = c.ListModel.Update(msg)
+		var listCmd tea.Cmd
+		c.ListModel, listCmd = c.ListModel.Update(msg)
 
 		// Announce the selected commit only when the selection actually changed
 		if commit := c.GetCurrentCommit(); commit.Hash != c.selectedHash {
 			c.selectedHash = commit.Hash
 			cmd = newCommitSelectionMsg(commit)
 		}
+
+		cmd = tea.Batch(listCmd, cmd)
 	}
 
 	return c, cmd
@@ -84,6 +87,7 @@ func New(commits []model.Commit) Model {
 	for _, commit := range commits {
 		commitItems = append(commitItems,
 			CommitItem{
+				id:      commit.Hash,
 				author:  commit.Author,
 				hash:    commit.Hash[:6],
 				message: commit.Message,
@@ -138,10 +142,15 @@ func New(commits []model.Commit) Model {
 	model.SetStatusBarItemName("commit", "commits")
 	model.SetShowFilter(true)
 
-	return Model{
+	m := Model{
 		commits:   commits,
 		ListModel: model,
 	}
+
+	// Init announces the initially selected commit, so it counts as announced
+	m.selectedHash = m.GetCurrentCommit().Hash
+
+	return m
 }
 
 // Sets m.focused value
@@ -150,13 +159,20 @@ func (m *Model) SetFocused(value bool) {
 }
 
 // Returns currenty selected commit. Returns the zero commit when the list is
-// empty, which is the case for a repository with no commits.
+// empty, which is the case for a repository with no commits. The selected list
+// item is resolved back to a commit by hash, so the result stays correct while
+// a filter is applied (the list's index is relative to the filtered view, not
+// to m.commits).
 func (m Model) GetCurrentCommit() model.Commit {
-	index := m.ListModel.Index()
-
-	if index < 0 || index >= len(m.commits) {
+	item, ok := m.ListModel.SelectedItem().(CommitItem)
+	if !ok {
 		return model.Commit{}
 	}
 
-	return m.commits[index]
+	for _, commit := range m.commits {
+		if commit.Hash == item.id {
+			return commit
+		}
+	}
+	return model.Commit{}
 }

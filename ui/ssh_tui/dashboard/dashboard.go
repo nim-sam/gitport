@@ -77,10 +77,8 @@ type Model struct {
 	userList userlist.Model
 
 	// UserDetail is the right panel of the user management tab. It mirrors the
-	// user highlighted in userList; lastSelectedUserID tracks which user's
-	// activity record is currently loaded into it.
-	userDetail         userdetail.Model
-	lastSelectedUserID uint
+	// user announced by userList through a UserSelectionMsg.
+	userDetail userdetail.Model
 
 	// commits is the repo's commits newest first, held so the user detail panel
 	// can filter them to the selected user's authorship.
@@ -207,17 +205,6 @@ func New(users []model.User, commits []model.Commit, logs []model.Log, width, he
 	// once the terminal is resized.
 	m.resize(width, height)
 
-	// Seed the user detail panel so the very first frame shows the highlighted
-	// user rather than the empty placeholder.
-	if u, ok := m.userList.GetSelectedUser(); ok {
-		m.userDetail.SetUser(u)
-		if activity, err := repository.ActivityRepo.First("user_id = ?", u.ID); err == nil {
-			m.userDetail.SetActivity(activity)
-		}
-		m.userDetail.SetCommits(m.userCommits(u))
-		m.lastSelectedUserID = u.ID
-	}
-
 	return m
 }
 
@@ -313,6 +300,22 @@ func (m Model) userCommits(user model.User) []model.Commit {
 	return out
 }
 
+// showUser loads user into the user detail panel, along with their activity
+// record and authored commits. The zero user clears the panel.
+func (m *Model) showUser(user model.User) {
+	m.userDetail.SetUser(user)
+
+	if user.ID == 0 {
+		m.userDetail.SetActivity(model.Activity{})
+		m.userDetail.SetCommits(nil)
+		return
+	}
+
+	activity, _ := repository.ActivityRepo.First("user_id = ?", user.ID)
+	m.userDetail.SetActivity(activity)
+	m.userDetail.SetCommits(m.userCommits(user))
+}
+
 // protectedOwner reports whether target is the Owner and not the current user.
 // Such users may not be edited or deleted by anyone else.
 func (m Model) protectedOwner(target model.User) bool {
@@ -322,7 +325,20 @@ func (m Model) protectedOwner(target model.User) bool {
 // Model's Model implementation
 
 func (m Model) Init() tea.Cmd {
-	return m.commitHistory.Init()
+	return tea.Batch(
+		m.navigator.Init(),
+		m.serverSettings.Init(),
+		m.commitGraph.Init(),
+		m.userList.Init(),
+		m.userDetail.Init(),
+		m.userCreationForm.Init(),
+		m.userModificationForm.Init(),
+		m.confirmUserDeletionDialog.Init(),
+		m.commitHistory.Init(),
+		m.commitViewport.Init(),
+		m.serverLogs.Init(),
+		m.help.Init(),
+	)
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -335,6 +351,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// Propagate the new terminal dimensions to every sub-model
 		m.resize(msg.Width, msg.Height)
+
+	// Selection messages are addressed to the panel mirroring the list, so they
+	// are delivered there directly, whichever tab is open. This also covers the
+	// selections announced on Init, while the overview tab is showing.
+	case userlist.UserSelectionMsg:
+		m.showUser(msg.GetUser())
+		return m, nil
+
+	case commithistory.CommitSelectionMsg:
+		var cmd tea.Cmd
+		m.commitViewport, cmd = m.commitViewport.Update(msg)
+		return m, cmd
 
 	case tea.KeyMsg:
 
@@ -522,12 +550,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch m.state {
 		// Broswing users
 		case DefaultState, FilterState:
-			// m.userDetail.SetFocused(m.focus == rightPanel)
 			if m.focus == leftPanel {
-				m.userList, _ = m.userList.Update(msg)
-			} else {
-				m.userDetail, SubmodelUpdateCmd = m.userDetail.Update(msg)
+				m.userList, SubmodelUpdateCmd = m.userList.Update(msg)
 			}
+			var userDetailCmd tea.Cmd
+			m.userDetail, userDetailCmd = m.userDetail.Update(msg)
+			cmds = append(cmds, userDetailCmd)
 		// Creating user
 		case CreateState:
 			m.focus = popUpPanel
@@ -577,28 +605,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	} else if m.userList.ListModel.FilterState() == list.FilterApplied ||
 		m.commitHistory.ListModel.FilterState() == list.FilterApplied {
 		m.state = DefaultState
-	}
-
-	// Keep the user detail panel in step with the list selection. The selected
-	// user is pushed down every update; its activity record is loaded only when
-	// the selection changes, as a single indexed lookup rather than a scan of
-	// the log table.
-	if m.tab == userManagement && (m.state == DefaultState || m.state == FilterState) {
-		if selected, ok := m.userList.GetSelectedUser(); ok {
-			m.userDetail.SetUser(selected)
-			if selected.ID != m.lastSelectedUserID {
-				m.lastSelectedUserID = selected.ID
-				activity, _ := repository.ActivityRepo.First("user_id = ?", selected.ID)
-				m.userDetail.SetActivity(activity)
-				m.userDetail.SetCommits(m.userCommits(selected))
-			}
-		} else {
-			m.lastSelectedUserID = 0
-			m.userDetail.SetUser(model.User{})
-			m.userDetail.SetActivity(model.Activity{})
-			m.userDetail.SetCommits(nil)
-		}
-		m.userDetail, _ = m.userDetail.Update(msg)
 	}
 
 	// Tab switching is suppressed while the server config form has unsaved
