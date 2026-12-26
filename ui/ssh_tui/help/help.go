@@ -94,8 +94,8 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 				m.help.ShowAll = !m.help.ShowAll
 			}
 		}
-	// Receives current tab from NavigatorMsg directly
-	case navigator.NavigatorMsg:
+	// Receives current tab from TabSelectionMsg directly
+	case navigator.TabSelectionMsg:
 		// Resent show all toggle
 		m.help.ShowAll = false
 

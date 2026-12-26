@@ -13,10 +13,6 @@ const (
 	cancel
 )
 
-type SelectionMsg struct {
-	Confirm bool
-}
-
 // Dialog Model struct
 type Model struct {
 	Title      string // Title of message window
@@ -69,7 +65,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			m.selectedButton = confirm
 		// Send button selection through tea command
 		case "enter":
-			cmd = func() tea.Msg { return SelectionMsg{Confirm: m.selectedButton == confirm} }
+			cmd = newButtonSelectionMsg(m.selectedButton == confirm)
 		}
 	}
 

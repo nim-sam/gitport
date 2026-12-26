@@ -1,12 +1,25 @@
 package form
 
-import "github.com/nim-sam/gitport/internal/model"
+import (
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/nim-sam/gitport/internal/model"
+)
 
-// User form confirmation msg
+// User Form Confirmation Message, sent when the form is submitted
 type UserFormConfirmationMsg struct {
 	user model.User
 }
 
-func (u UserFormConfirmationMsg) GetUser() model.User {
-	return u.user
+// UserFormConfirmationMsg user getter
+func (msg UserFormConfirmationMsg) GetUser() model.User {
+	return msg.user
+}
+
+// Create UserFormConfirmationMsg containing the submitted user
+func newUserFormConfirmationMsg(user model.User) tea.Cmd {
+	return func() tea.Msg {
+		return UserFormConfirmationMsg{
+			user: user,
+		}
+	}
 }

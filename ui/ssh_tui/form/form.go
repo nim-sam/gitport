@@ -85,8 +85,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 					AccessLevel: m.selectedAccess(),
 				}
 
-				cmd := func() tea.Msg { return UserFormConfirmationMsg{user: user} }
-				cmds = append(cmds, cmd)
+				cmds = append(cmds, newUserFormConfirmationMsg(user))
 			}
 			m.selectedInput = m.nextFocusIndex()
 		}

@@ -427,8 +427,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	// Handles user deletion dialog
-	case dialog.SelectionMsg:
-		if msg.Confirm && m.state == DeleteState && m.canManage() {
+	case dialog.ButtonSelectionMsg:
+		if msg.GetConfirm() && m.state == DeleteState && m.canManage() {
 			// Re-check the target's role so a user promoted to Owner after the
 			// dialog opened cannot be deleted.
 			if user, ok := m.lookupUser(m.selectedUserID()); ok && user.AccessLevel != model.Owner {
@@ -487,7 +487,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.focus = leftPanel
 			}
 		}
-	case navigator.NavigatorMsg:
+	case navigator.TabSelectionMsg:
 		if m.state == DefaultState {
 			previousTab := m.tab
 			m.tab = tabFocus(msg.GetCurrentTab())
