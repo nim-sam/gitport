@@ -128,8 +128,8 @@ func TestTwoHostsOnSharedNetwork(t *testing.T) {
 			screen := h.dashboard(alphaIP)
 			for _, want := range []string{
 				"Overview", "Commit History", // navigator tabs
-				"Settings",                   // overview: server settings panel
-				"add alpha notes",            // commit history tab: newest commit
+				"Settings",        // overview: server settings panel
+				"add alpha notes", // commit history tab: newest commit
 			} {
 				if !strings.Contains(screen, want) {
 					t.Errorf("dashboard output is missing %q\n--- output ---\n%s", want, screen)
