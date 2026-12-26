@@ -5,15 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.1] - Unreleased
+## [0.1.1] - 2026-12-25
 
-## Added
+### Added
+- `Sizable` interface implemented by every TUI model through its `Width()` and `Height()` setters.
+- `DimensionSpecs` struct that holds the dimensions of every dashboard component and recalculates them on resize.
+- `UserSelectionMsg`, announcing the highlighted user to the user detail panel.
+- `InputCaptureMsg`, reported by components while they capture typed input (list filtering, editing the server config).
+- `UserFormCancellationMsg`, sent when a user form is closed with `esc`.
+- End-to-end test (`make test-e2e`) running two hosts on a shared network that clone, push, pull and open the SSH dashboard.
 
-## Changed
+### Changed
+- Standardized model sizing: models keep private `width` and `height` fields set through `Width()` and `Height()` methods.
+- The dashboard derives component dimensions from `DimensionSpecs` instead of inline calculations.
+- Renamed the server overview component to server settings.
+- The server settings panel uses a third of the inner width, capped at 50 columns.
+- Standardized message types: one `*_msg.go` file per message, private fields with getters, and private constructors returning a `tea.Cmd`. `NavigatorMsg` is now `TabSelectionMsg` and `dialog.SelectionMsg` is now `ButtonSelectionMsg`.
+- The dashboard reacts to selection, input capture and pop-up messages instead of polling its components.
+- Selection messages reach their panel whichever tab is open, so the commit diff is shown as soon as the Commit History tab opens.
+- All pop-ups close through the same path; `esc` now also closes the delete dialog.
 
-## Fixed
+### Fixed
+- Commit history scrolling becoming progressively slower, caused by selection messages looping endlessly.
+- Commit graph exceeding its allotted height at certain terminal widths.
+- List filtering never narrowing the user and commit lists.
+- Commit history showing the wrong diff while a filter was applied.
+- Pop-ups closing on their own after a list filter had been applied.
+- `esc` not clearing the user modification form.
+- Graph and user detail panels being sized inconsistently with the rest of the dashboard.
 
-## Removed
+### Removed
+- Dashboard polling of list filter states and the server settings `Editing()` query.
+- The global `esc` handler that reset the dashboard on every tab.
 
 ## [0.1.0] - 2026-10-24
 
