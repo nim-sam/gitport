@@ -14,12 +14,15 @@ import (
 type Model struct {
 	width     int
 	height    int
-	ListModel list.Model
+	listModel list.Model
 	UserData  []model.User
 
 	// User last announced through a UserSelectionMsg. A new message is only
 	// emitted when the highlighted user differs from it.
 	selectedUser model.User
+
+	// Whether the list was last announced as capturing input (filtering)
+	filtering bool
 }
 
 // Dimension setters
@@ -40,9 +43,20 @@ func (u Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	}
 
 	var listCmd tea.Cmd
-	u.ListModel, listCmd = u.ListModel.Update(msg)
+	u.listModel, listCmd = u.listModel.Update(msg)
 
-	return u, tea.Batch(listCmd, u.announceSelection())
+	return u, tea.Batch(listCmd, u.announceSelection(), u.announceFiltering())
+}
+
+// announceFiltering returns an InputCaptureMsg command when the list starts or
+// stops taking filter input, and nil otherwise.
+func (u *Model) announceFiltering() tea.Cmd {
+	filtering := u.listModel.FilterState() == list.Filtering
+	if filtering == u.filtering {
+		return nil
+	}
+	u.filtering = filtering
+	return ui.NewInputCaptureMsg(filtering)
 }
 
 // announceSelection returns a UserSelectionMsg command when the highlighted
@@ -59,11 +73,11 @@ func (u *Model) announceSelection() tea.Cmd {
 }
 
 func (u Model) View() string {
-	ModelView := u.ListModel.View()
+	ModelView := u.listModel.View()
 	return ModelView
 }
 
-// Updates Model's users and sets ListModel's items
+// Updates Model's users and sets the list's items
 func (m *Model) UpdateUsers(users []model.User) {
 
 	m.UserData = users
@@ -88,13 +102,13 @@ func (m *Model) UpdateUsers(users []model.User) {
 			accessLevel: user.AccessLevel,
 		})
 	}
-	m.ListModel.SetItems(userList)
+	m.listModel.SetItems(userList)
 
 	// Hide status bar if list is empty
 	if len(m.UserData) == 0 {
-		m.ListModel.SetShowStatusBar(false)
+		m.listModel.SetShowStatusBar(false)
 	} else {
-		m.ListModel.SetShowStatusBar(true)
+		m.listModel.SetShowStatusBar(true)
 	}
 }
 
@@ -144,7 +158,7 @@ func New(users []model.User) Model {
 
 	ul := Model{
 		UserData:  users,
-		ListModel: listModel,
+		listModel: listModel,
 	}
 
 	// Injecting user data into list model
@@ -161,7 +175,7 @@ func New(users []model.User) Model {
 // user by ID, so the result stays correct while a filter is applied (the list's
 // index is relative to the filtered view, not to UserData).
 func (m Model) GetSelectedUser() (model.User, bool) {
-	item, ok := m.ListModel.SelectedItem().(userItem)
+	item, ok := m.listModel.SelectedItem().(userItem)
 	if !ok {
 		return model.User{}, false
 	}

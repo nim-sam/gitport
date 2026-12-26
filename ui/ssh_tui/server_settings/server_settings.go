@@ -108,13 +108,19 @@ func (m *Model) SetEditable(editable bool) {
 	}
 }
 
-// Editing reports whether the config fields are currently rendered as inputs.
-// The dashboard uses it to suppress tab switching while changes are pending.
-func (m *Model) Editing() bool {
-	return m.editing
+func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
+
+	// Announce the start or end of editing, so the dashboard keeps tab presses
+	// from abandoning pending changes
+	wasEditing := m.editing
+	m, cmd := m.update(msg)
+	if m.editing != wasEditing {
+		cmd = tea.Batch(cmd, ui.NewInputCaptureMsg(m.editing))
+	}
+	return m, cmd
 }
 
-func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
+func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 
 	if key, ok := msg.(tea.KeyMsg); ok {
 		switch key.String() {

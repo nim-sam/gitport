@@ -19,7 +19,7 @@ import (
 
 // Commit History Model
 type Model struct {
-	ListModel list.Model
+	listModel list.Model
 	commits   []model.Commit
 	width     int
 	height    int
@@ -28,6 +28,9 @@ type Model struct {
 	// Hash of the commit last announced through a CommitSelectionMsg. A new
 	// message is only emitted when the selection moves away from it.
 	selectedHash string
+
+	// Whether the list was last announced as capturing input (filtering)
+	filtering bool
 }
 
 // Dimension setters
@@ -48,7 +51,7 @@ func (c Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	var cmd tea.Cmd
 
 	// Update list model
-	c.ListModel.SetSize(c.width, c.height)
+	c.listModel.SetSize(c.width, c.height)
 
 	// The selection message is addressed to the commit viewport. Reacting to it
 	// here would emit another one, starting a message loop that never ends and
@@ -59,7 +62,7 @@ func (c Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 	if c.focused {
 		var listCmd tea.Cmd
-		c.ListModel, listCmd = c.ListModel.Update(msg)
+		c.listModel, listCmd = c.listModel.Update(msg)
 
 		// Announce the selected commit only when the selection actually changed
 		if commit := c.GetCurrentCommit(); commit.Hash != c.selectedHash {
@@ -67,17 +70,28 @@ func (c Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			cmd = newCommitSelectionMsg(commit)
 		}
 
-		cmd = tea.Batch(listCmd, cmd)
+		cmd = tea.Batch(listCmd, cmd, c.announceFiltering())
 	}
 
 	return c, cmd
+}
+
+// announceFiltering returns an InputCaptureMsg command when the list starts or
+// stops taking filter input, and nil otherwise.
+func (c *Model) announceFiltering() tea.Cmd {
+	filtering := c.listModel.FilterState() == list.Filtering
+	if filtering == c.filtering {
+		return nil
+	}
+	c.filtering = filtering
+	return ui.NewInputCaptureMsg(filtering)
 }
 func (c Model) View() string {
 
 	container := lipgloss.NewStyle().
 		Width(c.width)
 
-	return container.Render(c.ListModel.View())
+	return container.Render(c.listModel.View())
 }
 
 func New(commits []model.Commit) Model {
@@ -144,7 +158,7 @@ func New(commits []model.Commit) Model {
 
 	m := Model{
 		commits:   commits,
-		ListModel: model,
+		listModel: model,
 	}
 
 	// Init announces the initially selected commit, so it counts as announced
@@ -164,7 +178,7 @@ func (m *Model) SetFocused(value bool) {
 // a filter is applied (the list's index is relative to the filtered view, not
 // to m.commits).
 func (m Model) GetCurrentCommit() model.Commit {
-	item, ok := m.ListModel.SelectedItem().(CommitItem)
+	item, ok := m.listModel.SelectedItem().(CommitItem)
 	if !ok {
 		return model.Commit{}
 	}

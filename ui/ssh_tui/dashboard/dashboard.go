@@ -3,7 +3,6 @@ package dashboard
 import (
 	"fmt"
 
-	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
@@ -43,7 +42,7 @@ const (
 	CreateState
 	EditState
 	DeleteState
-	FilterState
+	InputCaptureState // a sub-model is capturing typed input (see ui.InputCaptureMsg)
 )
 
 // Dashboard Focus states
@@ -364,6 +363,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.commitViewport, cmd = m.commitViewport.Update(msg)
 		return m, cmd
 
+	// A sub-model started or stopped capturing typed input. While it does, the
+	// dashboard only forwards keys to it: no tab switching or shortcuts.
+	case ui.InputCaptureMsg:
+		if msg.GetActive() && m.state == DefaultState {
+			m.state = InputCaptureState
+		} else if !msg.GetActive() && m.state == InputCaptureState {
+			m.state = DefaultState
+		}
+		return m, nil
+
 	case tea.KeyMsg:
 
 		switch msg.String() {
@@ -549,7 +558,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		switch m.state {
 		// Broswing users
-		case DefaultState, FilterState:
+		case DefaultState, InputCaptureState:
 			if m.focus == leftPanel {
 				m.userList, SubmodelUpdateCmd = m.userList.Update(msg)
 			}
@@ -597,23 +606,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, SubmodelUpdateCmd)
 	}
 
-	// Handling navigation during filter states from list models
-	if (m.userList.ListModel.FilterState() == list.Filtering ||
-		m.commitHistory.ListModel.FilterState() == list.Filtering) &&
-		m.state == DefaultState {
-		m.state = FilterState
-	} else if m.userList.ListModel.FilterState() == list.FilterApplied ||
-		m.commitHistory.ListModel.FilterState() == list.FilterApplied {
-		m.state = DefaultState
-	}
-
-	// Tab switching is suppressed while the server config form has unsaved
-	// changes, so editing cannot be abandoned accidentally.
-	if !(m.tab == serverSettings && m.serverSettings.Editing() && isTabKey(msg)) {
+	// Tabs only switch in the default state, so pop-ups and captured input
+	// (list filters, the server config form) cannot be abandoned accidentally
+	if m.state == DefaultState {
 		var navCmd tea.Cmd
-		if m.state == DefaultState {
-			m.navigator, navCmd = m.navigator.Update(msg)
-		}
+		m.navigator, navCmd = m.navigator.Update(msg)
 		cmds = append(cmds, navCmd)
 	}
 
@@ -818,17 +815,4 @@ func (m Model) View() string {
 	}
 
 	return output
-}
-
-// isTabKey reports whether msg is a tab or shift+tab key press.
-func isTabKey(msg tea.Msg) bool {
-	key, ok := msg.(tea.KeyMsg)
-	if !ok {
-		return false
-	}
-	switch key.String() {
-	case "tab", "shift+tab":
-		return true
-	}
-	return false
 }
