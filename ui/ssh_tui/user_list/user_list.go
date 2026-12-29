@@ -25,9 +25,10 @@ type Model struct {
 	filtering bool
 }
 
-// Dimension setters
-func (m *Model) Width(width int)   { m.width = width }
-func (m *Model) Height(height int) { m.height = height }
+// Dimension setters. They resize the inner list too, which otherwise keeps the
+// size it was created with.
+func (m *Model) Width(width int)   { m.width = width; m.listModel.SetWidth(width) }
+func (m *Model) Height(height int) { m.height = height; m.listModel.SetHeight(height) }
 
 func (u Model) Init() tea.Cmd {
 	// Announce the initially highlighted user
