@@ -251,6 +251,7 @@ func (s Server) dashboardHandler(sess ssh.Session) (tea.Model, []tea.ProgramOpti
 	// database state rather than a snapshot taken at startup. Commits (with
 	// their diffs) are read from the database populated by InitCommits.
 	users := repository.UserRepo.Load()
+	invites := repository.OpenInvites()
 	commits := repository.LoadCommitsNewestFirst()
 	logs := repository.LogRepo.Load()
 
@@ -263,7 +264,13 @@ func (s Server) dashboardHandler(sess ssh.Session) (tea.Model, []tea.ProgramOpti
 		recordLogin(current)
 	}
 
-	d := dashboard.New(users, commits, logs, width, height, current)
+	d := dashboard.New(users, invites, commits, logs, width, height, current)
+
+	port := s.Port
+	if port == "" {
+		port = defaultPort
+	}
+	d.SetEndpoint(mdns.Label(s.Name)+".local", port)
 
 	return d, []tea.ProgramOption{tea.WithAltScreen()}
 }

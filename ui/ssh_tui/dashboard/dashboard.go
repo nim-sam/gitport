@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"fmt"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -9,6 +10,8 @@ import (
 	"strings"
 
 	overlay "github.com/floatpane/bubble-overlay"
+	"github.com/nim-sam/gitport/internal/invite"
+	"github.com/nim-sam/gitport/internal/logger"
 	"github.com/nim-sam/gitport/internal/model"
 	"github.com/nim-sam/gitport/internal/repository"
 	"github.com/nim-sam/gitport/pkg/dialog"
@@ -20,6 +23,7 @@ import (
 	commitviewport "github.com/nim-sam/gitport/ui/ssh_tui/commit_viewport"
 	"github.com/nim-sam/gitport/ui/ssh_tui/form"
 	"github.com/nim-sam/gitport/ui/ssh_tui/help"
+	invitepopup "github.com/nim-sam/gitport/ui/ssh_tui/invite_popup"
 	serverlogs "github.com/nim-sam/gitport/ui/ssh_tui/server_logs"
 	serversettings "github.com/nim-sam/gitport/ui/ssh_tui/server_settings"
 	userdetail "github.com/nim-sam/gitport/ui/ssh_tui/user_detail"
@@ -43,6 +47,7 @@ const (
 	EditState
 	DeleteState
 	InputCaptureState // a sub-model is capturing typed input (see ui.InputCaptureMsg)
+	InviteState       // showing a freshly issued invite code
 )
 
 // Dashboard Focus states
@@ -122,6 +127,14 @@ type Model struct {
 	// Form for user information modification
 	userModificationForm form.Model
 
+	// Pop-up showing a freshly issued invite
+	invitePopup invitepopup.Model
+
+	// Address invitees connect to, used to build the command in the invite
+	// pop-up. Set by the server through SetEndpoint.
+	endpointHost string
+	endpointPort string
+
 	// Commit History
 	commitHistory commithistory.Model
 
@@ -149,7 +162,10 @@ const (
 // Each commit carries its diff, so the commit viewport renders straight from
 // the commit in the selection message rather than resolving hashes through an
 // injected lookup.
-func New(users []model.User, commits []model.Commit, logs []model.Log, width, height int, current model.User) Model {
+//
+// invites are the open invites, listed after the users in the user management
+// tab.
+func New(users []model.User, invites []model.Invite, commits []model.Commit, logs []model.Log, width, height int, current model.User) Model {
 
 	dim := DimensionSpecs{}
 
@@ -160,6 +176,7 @@ func New(users []model.User, commits []model.Commit, logs []model.Log, width, he
 	dia := dialog.New()
 
 	u := userlist.New(users)
+	u.UpdateInvites(invites)
 
 	so := serversettings.New()
 	so.SetEditable(current.AccessLevel.CanManage())
@@ -194,6 +211,7 @@ func New(users []model.User, commits []model.Commit, logs []model.Log, width, he
 		serverLogs:                sl,
 		userCreationForm:          ucf,
 		userModificationForm:      umf,
+		invitePopup:               invitepopup.Model{},
 		confirmUserDeletionDialog: dia,
 		help:                      h,
 		currentUser:               current,
@@ -224,6 +242,7 @@ func (m *Model) resize(width, height int) {
 	m.dimensions.UserCreationForm.ApplyTo(&m.userCreationForm)
 	m.dimensions.UserModificationForm.ApplyTo(&m.userModificationForm)
 	m.dimensions.ConfirmUserDeletionForm.ApplyTo(&m.confirmUserDeletionDialog)
+	m.dimensions.InvitePopup.ApplyTo(&m.invitePopup)
 
 	// Commit History
 	m.dimensions.CommitHistory.ApplyTo(&m.commitHistory)
@@ -235,6 +254,48 @@ func (m *Model) resize(width, height int) {
 	// UI Elements
 	m.dimensions.Navigator.ApplyTo(&m.navigator)
 	m.dimensions.Help.ApplyTo(&m.help)
+}
+
+// SetEndpoint sets the host and port invitees connect to, shown in the command
+// of the invite pop-up.
+func (m *Model) SetEndpoint(host, port string) {
+	m.endpointHost = host
+	m.endpointPort = port
+}
+
+// inviteCommand returns the command an invitee runs to redeem code.
+func (m Model) inviteCommand(code string) string {
+	target := invite.UserPrefix + code + "@" + m.endpointHost
+	if m.endpointPort == "" || m.endpointPort == "22" {
+		return "ssh " + target
+	}
+	return fmt.Sprintf("ssh -p %s %s", m.endpointPort, target)
+}
+
+// reloadUsers refreshes the user list's users and open invites from the
+// database.
+func (m *Model) reloadUsers() {
+	m.userList.UpdateUsers(repository.UserRepo.Load())
+	m.userList.UpdateInvites(repository.OpenInvites())
+}
+
+// issueInvite records an invite for the user submitted through the creation
+// form and opens the pop-up showing its code. On failure the form is closed
+// and the error logged.
+func (m *Model) issueInvite(user model.User) {
+	code, err := invite.Issue(user.Name, user.Email, user.AccessLevel, invite.DefaultTTL)
+	m.closePopUp()
+	if err != nil {
+		logger.Error("could not issue invite", "name", user.Name, "err", err)
+		return
+	}
+
+	logger.Info("invite issued", "name", user.Name, "by", m.currentUser.Name)
+	m.reloadUsers()
+
+	m.invitePopup.ShowCreated(user.Name, user.AccessLevel, code, m.inviteCommand(code), time.Now().Add(invite.DefaultTTL))
+	m.state = InviteState
+	m.focus = popUpPanel
 }
 
 // currentRole re-reads the authenticated user's access level from the database
@@ -329,6 +390,8 @@ func (m *Model) closePopUp() {
 		m.userModificationForm.SetAccessLocked(false, model.ReadOnly)
 	case DeleteState:
 		m.confirmUserDeletionDialog.ResetSelection()
+	case InviteState:
+		m.invitePopup.Clear()
 	}
 	m.state = DefaultState
 	m.focus = leftPanel
@@ -352,6 +415,7 @@ func (m Model) Init() tea.Cmd {
 		m.userCreationForm.Init(),
 		m.userModificationForm.Init(),
 		m.confirmUserDeletionDialog.Init(),
+		m.invitePopup.Init(),
 		m.commitHistory.Init(),
 		m.commitViewport.Init(),
 		m.serverLogs.Init(),
@@ -418,9 +482,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				// Handling User Information Modifications
 				case userManagement:
 					switch m.state {
-					case EditState:
+					case EditState, InviteState:
 						m.closePopUp()
 					case DefaultState:
+						// A pending invite opens its pop-up, which offers to
+						// revoke it
+						if inv, ok := m.userList.GetSelectedInvite(); ok {
+							m.invitePopup.ShowExisting(inv)
+							m.state = InviteState
+							break
+						}
 						// Fetch currently selected user from the database so the
 						// owner check reflects its current, not listed, role.
 						if target, ok := m.lookupUser(m.selectedUserID()); ok && !m.protectedOwner(target) {
@@ -489,7 +560,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if activity, err := repository.ActivityRepo.First("user_id = ?", user.ID); err == nil {
 					repository.ActivityRepo.Delete(activity.ID)
 				}
-				m.userList.UpdateUsers(repository.UserRepo.Load())
+				m.reloadUsers()
 			}
 		}
 		m.closePopUp()
@@ -498,15 +569,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.canManage() {
 			switch m.state {
 			case CreateState:
-				// Save user and reload users from database. The dashboard can
-				// only assign up to Admin; Owner is reserved for the founder.
+				// New users are invited: the account is created with their key
+				// when they first connect with the code. The dashboard can only
+				// assign up to Admin; Owner is reserved for the founder.
 				newUser := msg.GetUser()
 				if newUser.AccessLevel > model.Admin {
 					newUser.AccessLevel = model.Admin
 				}
-				repository.UserRepo.Save(newUser)
-				m.userList.UpdateUsers(repository.UserRepo.Load())
-				m.closePopUp()
+				m.issueInvite(newUser)
 			case EditState:
 				// Updates fields of currently selected user and reload
 				// users from database. The target's role is re-read so a user
@@ -519,7 +589,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						updatedUser.AccessLevel = model.Owner
 					}
 					repository.UserRepo.Save(updatedUser)
-					m.userList.UpdateUsers(repository.UserRepo.Load())
+					m.reloadUsers()
 				}
 
 				m.closePopUp()
@@ -527,6 +597,21 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	// A form was cancelled
 	case form.UserFormCancellationMsg:
+		m.closePopUp()
+	// The invite pop-up was closed
+	case invitepopup.InviteDismissalMsg:
+		m.closePopUp()
+	// Revoke was chosen on a pending invite's pop-up
+	case invitepopup.InviteRevocationMsg:
+		if m.state == InviteState && m.canManage() {
+			inv, _ := repository.InviteRepo.First(msg.GetInviteID())
+			if err := repository.RevokeInvite(msg.GetInviteID()); err != nil {
+				logger.Error("could not revoke invite", "name", inv.Name, "err", err)
+			} else {
+				logger.Info("invite revoked", "name", inv.Name, "by", m.currentUser.Name)
+			}
+			m.reloadUsers()
+		}
 		m.closePopUp()
 	case navigator.TabSelectionMsg:
 		if m.state == DefaultState {
@@ -581,6 +666,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case DeleteState:
 			m.focus = popUpPanel
 			m.confirmUserDeletionDialog, SubmodelUpdateCmd = m.confirmUserDeletionDialog.Update(msg)
+		// Showing an issued invite
+		case InviteState:
+			m.focus = popUpPanel
+			m.invitePopup, SubmodelUpdateCmd = m.invitePopup.Update(msg)
 		}
 		cmds = append(cmds, SubmodelUpdateCmd)
 
@@ -808,13 +897,17 @@ func (m Model) View() string {
 		popUpContent = m.confirmUserDeletionDialog.View()
 		popUpWidth = m.dimensions.RightHalf.Width()
 		popUpHeight = int(float32(m.dimensions.InnerWindow.Height()) * 2 / 3)
+	case InviteState:
+		popUpContent = m.invitePopup.View()
+		popUpWidth = m.dimensions.RightHalf.Width()
+		popUpHeight = int(float32(m.dimensions.InnerWindow.Height()) * 2 / 3)
 	}
 	toInject := strings.Split(popUpStyle.Render(popUpContent), "\n")
 
 	x_coord := int((1.0 / 2.0) * float32(m.dimensions.TerminalWindow.Width()-popUpWidth-2))
 	y_coord := int((1.0 / 2.0) * float32(m.dimensions.TerminalWindow.Height()-popUpHeight-2))
 
-	if m.state == CreateState || m.state == EditState || m.state == DeleteState {
+	if m.state == CreateState || m.state == EditState || m.state == DeleteState || m.state == InviteState {
 		output = overlay.Block(output, toInject, y_coord, x_coord)
 	}
 

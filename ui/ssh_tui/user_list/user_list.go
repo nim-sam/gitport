@@ -17,6 +17,9 @@ type Model struct {
 	listModel list.Model
 	UserData  []model.User
 
+	// Open invites, listed after the users
+	InviteData []model.Invite
+
 	// User last announced through a UserSelectionMsg. A new message is only
 	// emitted when the highlighted user differs from it.
 	selectedUser model.User
@@ -80,12 +83,22 @@ func (u Model) View() string {
 
 // Updates Model's users and sets the list's items
 func (m *Model) UpdateUsers(users []model.User) {
-
 	m.UserData = users
+	m.refreshItems()
+}
+
+// UpdateInvites sets the open invites listed after the users
+func (m *Model) UpdateInvites(invites []model.Invite) {
+	m.InviteData = invites
+	m.refreshItems()
+}
+
+// refreshItems rebuilds the list's items from UserData and InviteData
+func (m *Model) refreshItems() {
 
 	// Converting <users> list to list.Item list
 	var userList []list.Item
-	for _, user := range users {
+	for _, user := range m.UserData {
 
 		var strippedSshKey string
 		if len(user.SshKey) > 30 {
@@ -103,14 +116,20 @@ func (m *Model) UpdateUsers(users []model.User) {
 			accessLevel: user.AccessLevel,
 		})
 	}
+	for _, inv := range m.InviteData {
+		userList = append(userList, userItem{
+			id:          inv.ID,
+			name:        inv.Name,
+			email:       inv.Email,
+			accessLevel: inv.AccessLevel,
+			invite:      true,
+			expiresAt:   inv.ExpiresAt,
+		})
+	}
 	m.listModel.SetItems(userList)
 
 	// Hide status bar if list is empty
-	if len(m.UserData) == 0 {
-		m.listModel.SetShowStatusBar(false)
-	} else {
-		m.listModel.SetShowStatusBar(true)
-	}
+	m.listModel.SetShowStatusBar(len(userList) > 0)
 }
 
 func New(users []model.User) Model {
@@ -177,7 +196,7 @@ func New(users []model.User) Model {
 // index is relative to the filtered view, not to UserData).
 func (m Model) GetSelectedUser() (model.User, bool) {
 	item, ok := m.listModel.SelectedItem().(userItem)
-	if !ok {
+	if !ok || item.invite {
 		return model.User{}, false
 	}
 	for _, u := range m.UserData {
@@ -186,4 +205,19 @@ func (m Model) GetSelectedUser() (model.User, bool) {
 		}
 	}
 	return model.User{}, false
+}
+
+// GetSelectedInvite returns the invite highlighted in the list. It reports
+// false when the highlighted item is a user or the list is empty.
+func (m Model) GetSelectedInvite() (model.Invite, bool) {
+	item, ok := m.listModel.SelectedItem().(userItem)
+	if !ok || !item.invite {
+		return model.Invite{}, false
+	}
+	for _, inv := range m.InviteData {
+		if inv.ID == item.id {
+			return inv, true
+		}
+	}
+	return model.Invite{}, false
 }

@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/nim-sam/gitport/internal/model"
+	"github.com/nim-sam/gitport/internal/sshkey"
 	"github.com/nim-sam/gitport/pkg/selector"
 	_ "github.com/nim-sam/gitport/pkg/sizable"
 	"github.com/nim-sam/gitport/ui"
@@ -16,6 +17,10 @@ import (
 // the form (field labels, container padding), so the input's viewport never
 // exceeds its dedicated area.
 const inputGutter = 26
+
+// keyCharLimit bounds the SSH key field. It must fit RSA keys, whose public
+// line is about 570 characters at 3072 bits and 740 at 4096.
+const keyCharLimit = 4096
 
 // User form model struct
 type Model struct {
@@ -28,8 +33,12 @@ type Model struct {
 	title         string
 	errMsg        string
 
-	// requireAll rejects submission while any text field is empty. It is set
-	// for the creation form so a new user always has a name, email and key.
+	// labels names each text input, in order. The creation form has no SSH
+	// key input: a new user registers their key by redeeming an invite.
+	labels []string
+
+	// requireAll rejects submission while the name or email is empty. It is
+	// set for the creation form.
 	requireAll bool
 
 	// accessLocked pins the Access selector. It is used when the Owner edits
@@ -83,8 +92,19 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 				user := model.User{
 					Name:        m.Inputs[0].Value(),
 					Email:       m.Inputs[1].Value(),
-					SshKey:      strings.ReplaceAll(m.Inputs[2].Value(), "\n", ""),
 					AccessLevel: m.selectedAccess(),
+				}
+
+				// A key, when the form has one and it is filled in, must
+				// parse, or the user could never log in
+				if m.hasKeyInput() {
+					user.SshKey = strings.ReplaceAll(m.Inputs[keyInput].Value(), "\n", "")
+					if strings.TrimSpace(user.SshKey) != "" {
+						if _, err := sshkey.Parse(user.SshKey); err != nil {
+							m.errMsg = "Invalid SSH key"
+							break
+						}
+					}
 				}
 
 				cmds = append(cmds, newUserFormConfirmationMsg(user))
@@ -209,10 +229,7 @@ func (m Model) View() string {
 				promptStyle.Render(
 					lipgloss.JoinVertical(
 						lipgloss.Top,
-						"Username",
-						"Email",
-						"Ssh-key",
-						"Access",
+						append(append([]string{}, m.labels...), "Access")...,
 					),
 				),
 				inputsContainer.Render(
@@ -253,7 +270,9 @@ func (m *Model) SetUserFields(u model.User) {
 	m.syncInputWidths()
 	m.Inputs[0].SetValue(u.Name)
 	m.Inputs[1].SetValue(u.Email)
-	m.Inputs[2].SetValue(u.SshKey)
+	if m.hasKeyInput() {
+		m.Inputs[keyInput].SetValue(u.SshKey)
+	}
 
 	// SetValue leaves the cursor at the end, which scrolls an overflowing
 	// value (the ssh key) to its tail; start at the head instead.
@@ -319,6 +338,14 @@ func accessLevelLabel(level model.AccessLevel) string {
 	return ""
 }
 
+// keyInput is the index of the SSH key input, in forms that have one.
+const keyInput = 2
+
+// hasKeyInput reports whether the form has an SSH key input.
+func (m Model) hasKeyInput() bool {
+	return len(m.Inputs) > keyInput
+}
+
 // Returns true if the form's confirm/submit button is selected
 func (m Model) confirmButtonSelected() bool {
 	return m.selectedInput == len(m.Inputs)+1
@@ -328,12 +355,12 @@ func (m Model) confirmButtonSelected() bool {
 // human-readable message, or "" when all are populated. Whitespace-only input
 // counts as empty.
 func (m Model) missingFields() string {
-	labels := []string{"Username", "Email", "Ssh-key"}
+	labels := []string{"Username", "Email"}
 
 	var missing []string
-	for i, in := range m.Inputs {
-		if strings.TrimSpace(in.Value()) == "" {
-			missing = append(missing, labels[i])
+	for i, label := range labels {
+		if strings.TrimSpace(m.Inputs[i].Value()) == "" {
+			missing = append(missing, label)
 		}
 	}
 
@@ -353,9 +380,10 @@ func NewUserCreationFormModel() Model {
 	s := selector.New("ReadOnly", "ReadWrite", "Admin")
 
 	u := Model{
-		Inputs:     make([]textinput.Model, 3),
-		buttonMsg:  "[ SUBMIT ]",
-		title:      "Create New User",
+		Inputs:     make([]textinput.Model, 2),
+		labels:     []string{"Username", "Email"},
+		buttonMsg:  "[ INVITE ]",
+		title:      "Invite New User",
 		Selector:   s,
 		requireAll: true,
 	}
@@ -375,10 +403,6 @@ func NewUserCreationFormModel() Model {
 			t.Prompt = ""
 			t.CharLimit = 128
 			t.Placeholder = "Max. 128 char"
-		case 2:
-			t.Prompt = ""
-			t.CharLimit = 512
-			t.Placeholder = "Paste with Ctrl+v"
 		}
 
 		u.Inputs[i] = t
@@ -397,6 +421,7 @@ func NewUserModificationFormModel() Model {
 
 	u := Model{
 		Inputs:    make([]textinput.Model, 3),
+		labels:    []string{"Username", "Email", "Ssh-key"},
 		buttonMsg: "[ CONFIRM ]",
 		title:     "Edit User Information",
 		Selector:  s,
@@ -419,7 +444,7 @@ func NewUserModificationFormModel() Model {
 			t.Placeholder = "Email address"
 		case 2:
 			t.Prompt = ""
-			t.CharLimit = 512
+			t.CharLimit = keyCharLimit
 			t.Placeholder = "SSH Key"
 		}
 

@@ -51,6 +51,7 @@ type DimensionSpecs struct {
 	UserCreationForm        dimension
 	UserModificationForm    dimension
 	ConfirmUserDeletionForm dimension
+	InvitePopup             dimension
 
 	/* Commit History */
 	CommitHistory  dimension
@@ -106,6 +107,7 @@ func (d *DimensionSpecs) Update(width int, height int) {
 	d.UserCreationForm = d.PopUp
 	d.UserModificationForm = d.PopUp
 	d.ConfirmUserDeletionForm = d.PopUp
+	d.InvitePopup = d.PopUp
 
 	// Server Logs
 	d.ServerLogs = d.InnerWindow

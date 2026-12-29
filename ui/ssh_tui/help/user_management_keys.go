@@ -40,11 +40,11 @@ var userManagementKeysAdmin = UserManagementKeys{
 	),
 	NewUser: key.NewBinding(
 		key.WithKeys("ctrl+n"),
-		key.WithHelp("ctrl+n", "create user"),
+		key.WithHelp("ctrl+n", "invite user"),
 	),
 	EditUser: key.NewBinding(
 		key.WithKeys("ctrl+e"),
-		key.WithHelp("ctrl+e", "edit user"),
+		key.WithHelp("ctrl+e", "edit user or invite"),
 	),
 	DeleteUser: key.NewBinding(
 		key.WithKeys("ctrl+d"),
