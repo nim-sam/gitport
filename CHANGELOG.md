@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-28
+
+### Added
+- One-time invite codes for adding users. An admin invites a user from the dashboard and sends them the `ssh -p <port> invite-XXXX-XXXX@<host>` command; their first connection registers their SSH key, and later logins need no code.
+- `Invite` model storing only the SHA-256 of each code, valid for 24 hours and redeemable once.
+- Invite pop-up showing the connection command and code once, right after the invite is created.
+- Pending invites in the user list with their expiry. `ctrl+e` on one shows its details and lets admins revoke it.
+- Rate limit of 5 failed invite attempts per minute per IP address. Issued, redeemed, rejected and revoked invites are recorded in the Logs tab.
+- Unit and integration tests for invite codes, redemption and rate limiting.
+
+### Changed
+- The user creation form is now "Invite New User": it takes a name, email and access level, and issues an invite instead of creating the user.
+- The SSH key field of the user modification form accepts keys up to 4096 characters and rejects keys that cannot be parsed.
+- `golang.org/x/crypto` is now a direct dependency.
+
+### Fixed
+- User list not filling the height of its panel.
+- RSA SSH keys being silently truncated at 512 characters in the user forms.
+
+### Removed
+- SSH key input from the user creation form.
+- The "Paste with Ctrl+v" hint, which pasted from the server's clipboard rather than the admin's.
+
 ## [0.1.1] - 2026-12-25
 
 ### Added
