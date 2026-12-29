@@ -18,6 +18,7 @@ require (
 	github.com/grandcat/zeroconf v1.0.0
 	github.com/muesli/termenv v0.16.0
 	github.com/nim-sam/pecan v0.0.0-20260803215955-97383e7672e6
+	golang.org/x/crypto v0.36.0
 	gorm.io/gorm v1.31.2
 )
 
@@ -75,7 +76,6 @@ require (
 	github.com/skeema/knownhosts v1.3.1 // indirect
 	github.com/xanzy/ssh-agent v0.3.3 // indirect
 	github.com/xo/terminfo v1.2.0 // indirect
-	golang.org/x/crypto v0.36.0 // indirect
 	golang.org/x/exp v0.0.0-20240719175910-8a7402abbf56 // indirect
 	golang.org/x/net v0.36.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect

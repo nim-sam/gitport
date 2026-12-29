@@ -8,12 +8,16 @@ import (
 	"github.com/nim-sam/gitport/internal/sshkey"
 )
 
-// authorize accepts a connection only when the presented public key matches one
-// stored on a user in the database. Users are reloaded on every attempt so
-// accounts added through the dashboard take effect without a restart.
-func (s Server) authorize(_ ssh.Context, key ssh.PublicKey) bool {
-	_, ok := s.userForPublicKey(key)
-	return ok
+// authorize accepts a connection when the presented public key matches one
+// stored on a user in the database, or, for an unknown key, when the SSH
+// username carries a valid invite code (see authorizeInvite). Users are
+// reloaded on every attempt so accounts added through the dashboard take
+// effect without a restart.
+func (s Server) authorize(ctx ssh.Context, key ssh.PublicKey) bool {
+	if _, ok := s.userForPublicKey(key); ok {
+		return true
+	}
+	return authorizeInvite(ctx)
 }
 
 // authenticatedUser resolves the database user whose key authorized the

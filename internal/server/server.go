@@ -168,6 +168,7 @@ func (s Server) Run(ctx context.Context) error {
 			wishbubbletea.Middleware(s.dashboardHandler),
 			activeterm.Middleware(), // Bubble Tea apps usually require a PTY.
 			s.gitMiddleware(),       // Serve git over the same endpoint; non-git sessions fall through to the TUI.
+			s.inviteMiddleware(),    // Register the key of a client that connected with an invite code.
 			logging.Middleware(),
 			recover.Middleware(), // Keep a panicking session from taking the server down.
 			refreshOnConnect,     // Re-announce mDNS for every inbound session.
