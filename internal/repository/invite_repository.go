@@ -98,3 +98,19 @@ func OpenInvites() []model.Invite {
 func RevokeInvite(id uint) error {
 	return InviteRepo.DB.Where("id = ? AND used_at IS NULL", id).Delete(&model.Invite{}).Error
 }
+
+// RenewInvite replaces the code of an open invite with the one hashing to
+// hash and moves its expiry to expiresAt, so the old code stops working. It
+// returns ErrInviteUnavailable when the invite was redeemed or revoked.
+func RenewInvite(id uint, hash string, expiresAt time.Time) error {
+	result := InviteRepo.DB.Model(&model.Invite{}).
+		Where("id = ? AND used_at IS NULL", id).
+		Updates(map[string]any{"code_hash": hash, "expires_at": expiresAt})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return ErrInviteUnavailable
+	}
+	return nil
+}

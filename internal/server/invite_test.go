@@ -284,3 +284,45 @@ func TestInviteHost(t *testing.T) {
 		t.Errorf("after an mDNS failure: got %q, want the announced IP", got)
 	}
 }
+
+func TestInviteRenew(t *testing.T) {
+	addr := startTestServer(t)
+	resetInviteLimiter()
+
+	oldCode, err := invite.Issue("Frank", "", model.ReadOnly, -time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv, err := repository.InviteRepo.First("code_hash = ?", invite.Hash(oldCode))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	newCode, expiresAt, err := invite.Renew(inv.ID, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if newCode == oldCode || time.Until(expiresAt) < 59*time.Minute {
+		t.Fatalf("renewal kept the code or expiry: %q, %v", newCode, expiresAt)
+	}
+
+	// The old code is gone, the new one redeems the same invite.
+	if c, err := dial(addr, invite.UserPrefix+oldCode, newSigner(t)); err == nil {
+		c.Close()
+		t.Fatal("old code still works after renewal")
+	}
+	client, err := dial(addr, invite.UserPrefix+newCode, newSigner(t))
+	if err != nil {
+		t.Fatalf("new code was refused: %v", err)
+	}
+	runSession(t, client)
+	client.Close()
+	if _, err := repository.UserRepo.First("name = ?", "Frank"); err != nil {
+		t.Fatal("renewed invite did not create its user")
+	}
+
+	// A redeemed invite cannot be renewed.
+	if _, _, err := invite.Renew(inv.ID, time.Hour); err != repository.ErrInviteUnavailable {
+		t.Fatalf("renewing a used invite: got %v, want ErrInviteUnavailable", err)
+	}
+}

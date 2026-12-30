@@ -642,6 +642,25 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// The invite pop-up was closed
 	case invitepopup.InviteDismissalMsg:
 		m.closePopUp()
+	// New code was chosen on a pending invite's pop-up: the pop-up switches
+	// to showing the new code, as for a freshly created invite
+	case invitepopup.InviteRenewalMsg:
+		if m.state == InviteState && m.canManage() {
+			inv, err := repository.InviteRepo.First(msg.GetInviteID())
+			var code string
+			var expiresAt time.Time
+			if err == nil {
+				code, expiresAt, err = invite.Renew(inv.ID, invite.DefaultTTL)
+			}
+			if err != nil {
+				logger.Error("could not renew invite", "name", inv.Name, "err", err)
+				m.closePopUp()
+				break
+			}
+			logger.Info("invite renewed", "name", inv.Name, "by", m.currentUser.Name)
+			m.reloadUsers()
+			m.invitePopup.ShowCreated(inv.Name, inv.AccessLevel, code, m.inviteCommand(code), expiresAt)
+		}
 	// Revoke was chosen on a pending invite's pop-up
 	case invitepopup.InviteRevocationMsg:
 		if m.state == InviteState && m.canManage() {

@@ -108,3 +108,19 @@ func Issue(name, email string, level model.AccessLevel, ttl time.Duration) (stri
 
 	return code, nil
 }
+
+// Renew gives an open invite a new code, valid for ttl from now, and returns
+// the plain code and its expiry. The previous code stops working.
+func Renew(inviteID uint, ttl time.Duration) (string, time.Time, error) {
+	code, hash, err := Generate()
+	if err != nil {
+		return "", time.Time{}, err
+	}
+
+	expiresAt := time.Now().Add(ttl)
+	if err := repository.RenewInvite(inviteID, hash, expiresAt); err != nil {
+		return "", time.Time{}, err
+	}
+
+	return code, expiresAt, nil
+}

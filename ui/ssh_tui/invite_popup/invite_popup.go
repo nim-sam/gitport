@@ -2,6 +2,7 @@ package invitepopup
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -20,15 +21,19 @@ import (
  *     the one place the plain code is ever shown; the pop-up forgets it when
  *     cleared.
  *   - Existing, opened on a pending invite from the user list: the same screen
- *     without the code, which cannot be recovered, and with a button to revoke
- *     the invite.
+ *     without the code, which cannot be recovered, and with buttons to replace
+ *     the code with a new one or to revoke the invite.
  */
 
 type button int
 
+// Buttons of the existing mode, left to right
 const (
 	closeButton button = iota
+	renewButton
 	revokeButton
+
+	buttonCount = 3
 )
 
 type Model struct {
@@ -43,7 +48,7 @@ type Model struct {
 	expiresAt time.Time
 
 	// existing is set when showing a pending invite rather than a new one;
-	// it hides the code and offers the revoke button.
+	// it hides the code and offers the new code and revoke buttons.
 	existing bool
 	selected button
 }
@@ -64,7 +69,7 @@ func (m *Model) ShowCreated(name string, access model.AccessLevel, code, command
 }
 
 // ShowExisting loads a pending invite. Its code is not known, so the pop-up
-// shows its details and offers to revoke it.
+// shows its details and offers to replace the code or revoke the invite.
 func (m *Model) ShowExisting(inv model.Invite) {
 	m.Clear()
 	m.inviteID = inv.ID
@@ -82,8 +87,8 @@ func (m *Model) Clear() {
 func (m Model) Init() tea.Cmd { return nil }
 
 // Update closes the pop-up on esc, or on enter over the close button. Showing
-// an existing invite, left/right/tab move between the close and revoke
-// buttons, and enter on revoke asks for the invite to be revoked.
+// an existing invite, left/right/tab move between the buttons, and enter on
+// new code or revoke asks for the invite to be renewed or revoked.
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	key, ok := msg.(tea.KeyMsg)
 	if !ok {
@@ -94,19 +99,26 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	case "esc":
 		return m, newInviteDismissalMsg()
 	case "enter":
-		if m.existing && m.selected == revokeButton {
-			return m, newInviteRevocationMsg(m.inviteID)
+		if m.existing {
+			switch m.selected {
+			case renewButton:
+				return m, newInviteRenewalMsg(m.inviteID)
+			case revokeButton:
+				return m, newInviteRevocationMsg(m.inviteID)
+			}
 		}
 		return m, newInviteDismissalMsg()
 	case "left", "h":
-		m.selected = closeButton
+		if m.existing && m.selected > closeButton {
+			m.selected--
+		}
 	case "right", "l":
-		if m.existing {
-			m.selected = revokeButton
+		if m.existing && m.selected < buttonCount-1 {
+			m.selected++
 		}
 	case "tab":
 		if m.existing {
-			m.selected = 1 - m.selected
+			m.selected = (m.selected + 1) % buttonCount
 		}
 	}
 	return m, nil
@@ -149,14 +161,19 @@ func (m Model) View() string {
 			muted.Render(fmt.Sprintf("%s access · %s", accessName(m.access), expiry)),
 			muted.Render(""),
 			muted.Render("The code was only shown when created."),
-			muted.Render("Revoke it and invite again for a new one."),
+			muted.Render("Choose New code to replace it."),
 		}
 
-		closeStyle, revokeStyle := focused, blurred
-		if m.selected == revokeButton {
-			closeStyle, revokeStyle = blurred, focused
+		labels := [buttonCount]string{"[ Close ]", "[ New code ]", "[ Revoke ]"}
+		rendered := make([]string, buttonCount)
+		for i, label := range labels {
+			style := blurred
+			if button(i) == m.selected {
+				style = focused
+			}
+			rendered[i] = style.Render(label)
 		}
-		buttons = closeStyle.Render("[ Close ]") + "   " + revokeStyle.Render("[ Revoke ]")
+		buttons = strings.Join(rendered, "  ")
 	} else {
 		title = "Invite Created"
 		body = []string{
