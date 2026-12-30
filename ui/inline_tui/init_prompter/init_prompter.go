@@ -167,7 +167,10 @@ func (m Model) View() string {
 			},
 		)
 
-	return contentContainer.Render()
+	// The trailing newline keeps the cursor below the box. Bubble Tea erases
+	// the cursor's line when it exits, which would otherwise be the bottom
+	// border, leaving whatever is printed next in its place.
+	return contentContainer.Render() + "\n"
 }
 
 // Result returns the gathered configuration, or nil if the wizard was aborted.
