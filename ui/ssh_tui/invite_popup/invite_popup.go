@@ -214,3 +214,9 @@ func accessName(level model.AccessLevel) string {
 	}
 	return "Unknown"
 }
+
+// New returns an empty invite pop-up. Load an invite with ShowCreated or
+// ShowExisting before showing it.
+func New() Model {
+	return Model{}
+}

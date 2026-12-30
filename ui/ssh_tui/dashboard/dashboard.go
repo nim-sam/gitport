@@ -205,6 +205,8 @@ func New(users []model.User, invites []model.Invite, commits []model.Commit, log
 
 	ud := userdetail.New()
 
+	ip := invitepopup.New()
+
 	// Return new dashboard model
 	m := Model{
 		dimensions:                dim,
@@ -219,7 +221,7 @@ func New(users []model.User, invites []model.Invite, commits []model.Commit, log
 		serverLogs:                sl,
 		userCreationForm:          ucf,
 		userModificationForm:      umf,
-		invitePopup:               invitepopup.Model{},
+		invitePopup:               ip,
 		confirmUserDeletionDialog: dia,
 		help:                      h,
 		currentUser:               current,
