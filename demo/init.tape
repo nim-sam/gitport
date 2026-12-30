@@ -5,6 +5,7 @@ Output img/gitport_init_demo.gif
 
 Set Width 1100
 Set Height 680
+Set FontFamily "JetBrainsMono Nerd Font Mono"
 Set TypingSpeed 60ms
 
 Hide

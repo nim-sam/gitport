@@ -6,6 +6,7 @@ Output img/gitport_ssh_demo.gif
 Set Width 1500
 Set Height 1000
 Set FontSize 18
+Set FontFamily "JetBrainsMono Nerd Font Mono"
 Set TypingSpeed 60ms
 
 Hide
