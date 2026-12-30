@@ -53,6 +53,11 @@ type Server struct {
 	Host string
 	Port string
 
+	// dialHost is the address clients reach the server at: the announced
+	// mDNS name, or the LAN IP when announcing failed. Run sets it before
+	// wiring the dashboard, which builds invite commands from it.
+	dialHost string
+
 	// Ready, when non-nil, is closed once the TCP listener is bound and the
 	// server is accepting connections. It lets a caller (such as the start TUI)
 	// tell "listening" apart from "still starting". Run closes it at most once,
@@ -152,6 +157,8 @@ func (s Server) Run(ctx context.Context) error {
 			next(sess)
 		}
 	}
+
+	s.dialHost = dialHost
 
 	connect := "ssh " + dialHost
 	if port != "22" {
@@ -270,9 +277,19 @@ func (s Server) dashboardHandler(sess ssh.Session) (tea.Model, []tea.ProgramOpti
 	if port == "" {
 		port = defaultPort
 	}
-	d.SetEndpoint(mdns.Label(s.Name)+".local", port)
+	d.SetEndpoint(s.inviteHost(), port)
 
 	return d, []tea.ProgramOption{tea.WithAltScreen()}
+}
+
+// inviteHost returns the host invite commands should target: the address Run
+// announced (the mDNS name, or the LAN IP when mDNS failed), falling back to
+// the mDNS name before Run has set it.
+func (s Server) inviteHost() string {
+	if s.dialHost != "" {
+		return s.dialHost
+	}
+	return mdns.Label(s.Name) + ".local"
 }
 
 // hostKeyPath returns the path to the server's SSH host key. The containing

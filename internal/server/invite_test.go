@@ -273,3 +273,14 @@ func TestRedeemInviteRegisteredKey(t *testing.T) {
 		t.Error("invite was consumed even though redemption failed")
 	}
 }
+
+func TestInviteHost(t *testing.T) {
+	s := Server{Name: "My Repo"}
+	if got := s.inviteHost(); got != "my-repo.local" {
+		t.Errorf("before Run: got %q, want the mDNS name", got)
+	}
+	s.dialHost = "192.168.1.20"
+	if got := s.inviteHost(); got != "192.168.1.20" {
+		t.Errorf("after an mDNS failure: got %q, want the announced IP", got)
+	}
+}
