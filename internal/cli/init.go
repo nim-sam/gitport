@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -36,17 +37,24 @@ func initHandler(_ []string) error {
 	}
 
 	// The Owner logs in with the host user's own SSH key, so the wizard does
-	// not ask for one
+	// not ask for one. Without a key, one is created once the wizard is
+	// confirmed; whether that is possible is checked first, so a problem is
+	// reported before any question is asked.
 	sshDir, err := userkey.Dir()
 	if err != nil {
 		return err
 	}
 	key, err := userkey.Find(sshDir)
-	if err != nil {
-		return fmt.Errorf("no SSH public key found in %s; create one with `ssh-keygen -t ed25519` and run `gitport init` again", userkey.Display(sshDir))
+	createKey := errors.Is(err, userkey.ErrNotFound)
+	keySource := userkey.Display(key.Path)
+	if createKey {
+		if err := userkey.CheckCreate(sshDir); err != nil {
+			return fmt.Errorf("no usable SSH public key in %s, and a new one cannot be created: %w", userkey.Display(sshDir), err)
+		}
+		keySource = "New key at " + userkey.Display(userkey.NewKeyPath(sshDir))
 	}
 
-	p := tea.NewProgram(initprompter.New(60, 15, userkey.Display(key.Path)))
+	p := tea.NewProgram(initprompter.New(60, 15, keySource))
 
 	final, err := p.Run()
 	if err != nil {
@@ -57,6 +65,15 @@ func initHandler(_ []string) error {
 	if result == nil {
 		fmt.Println("Initialization cancelled. No changes were made.")
 		return nil
+	}
+
+	// Create the Owner's key first, so a failure leaves nothing half
+	// initialized
+	if createKey {
+		if key, err = userkey.Create(sshDir, ""); err != nil {
+			return fmt.Errorf("could not create an SSH key: %w", err)
+		}
+		fmt.Printf("Created a new SSH key at %s\n", userkey.Display(userkey.NewKeyPath(sshDir)))
 	}
 
 	cfg := result.GetConfig()

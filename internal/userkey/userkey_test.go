@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -82,5 +83,96 @@ func TestDisplay(t *testing.T) {
 	}
 	if got := Display("/etc/ssh/key.pub"); got != "/etc/ssh/key.pub" {
 		t.Errorf("path outside home changed: %q", got)
+	}
+}
+
+func TestCreate(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), ".ssh") // missing, so Create makes it
+
+	key, err := Create(dir, "olive@laptop")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Permissions match ssh-keygen
+	for path, want := range map[string]os.FileMode{dir: 0o700, NewKeyPath(dir): 0o600, NewKeyPath(dir) + ".pub": 0o644} {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Errorf("%s: mode %o, want %o", filepath.Base(path), got, want)
+		}
+	}
+
+	// The private key parses and matches the public key
+	data, _ := os.ReadFile(NewKeyPath(dir))
+	signer, err := gossh.ParsePrivateKey(data)
+	if err != nil {
+		t.Fatalf("private key does not parse: %v", err)
+	}
+	pub, err := gossh.ParsePublicKey(signer.PublicKey().Marshal())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.TrimSpace(string(gossh.MarshalAuthorizedKey(pub))) + " olive@laptop"
+	if key.AuthorizedKey != want {
+		t.Fatalf("public key %q does not match the private key", key.AuthorizedKey)
+	}
+
+	// Find picks the created key up
+	found, err := Find(dir)
+	if err != nil || found != key {
+		t.Fatalf("Find after Create: got %+v, %v", found, err)
+	}
+}
+
+func TestCreateMatchesSSHKeygen(t *testing.T) {
+	keygen, err := exec.LookPath("ssh-keygen")
+	if err != nil {
+		t.Skip("ssh-keygen not installed")
+	}
+	dir := t.TempDir()
+	key, err := Create(dir, "olive@laptop")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// ssh-keygen reads the private key and derives the same public key
+	out, err := exec.Command(keygen, "-y", "-f", NewKeyPath(dir)).Output()
+	if err != nil {
+		t.Fatalf("ssh-keygen cannot read the private key: %v", err)
+	}
+	if fields := strings.Fields(key.AuthorizedKey); strings.TrimSpace(string(out)) != fields[0]+" "+fields[1] &&
+		strings.TrimSpace(string(out)) != key.AuthorizedKey {
+		t.Fatalf("ssh-keygen derived %q, want %q", out, key.AuthorizedKey)
+	}
+}
+
+func TestCreateNeverOverwrites(t *testing.T) {
+	for _, existing := range []string{"id_ed25519", "id_ed25519.pub"} {
+		dir := t.TempDir()
+		path := filepath.Join(dir, existing)
+		os.WriteFile(path, []byte("keep me"), 0o600)
+
+		if err := CheckCreate(dir); err == nil {
+			t.Errorf("CheckCreate allowed creating over %s", existing)
+		}
+		if _, err := Create(dir, ""); err == nil {
+			t.Errorf("Create succeeded over %s", existing)
+		}
+		if data, _ := os.ReadFile(path); string(data) != "keep me" {
+			t.Errorf("%s was overwritten", existing)
+		}
+		entries, _ := os.ReadDir(dir)
+		if len(entries) != 1 {
+			t.Errorf("Create left extra files next to %s", existing)
+		}
+	}
+}
+
+func TestDefaultComment(t *testing.T) {
+	if c := defaultComment(); c == "" || strings.ContainsAny(c, " \n") {
+		t.Fatalf("bad default comment %q", c)
 	}
 }

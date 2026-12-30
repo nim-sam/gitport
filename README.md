@@ -76,7 +76,7 @@ Run the initialization command:
 gitport init
 ```
 
-You'll be prompted to configure the server, including its display name, host, port, and the root administrator's name and email. There is no SSH key to paste: the administrator account uses your own public key from `~/.ssh` (`id_ed25519`, `id_ecdsa` or `id_rsa`), so you can connect from this machine right away.
+You'll be prompted to configure the server, including its display name, host, port, and the root administrator's name and email. There is no SSH key to paste: the administrator account uses your own public key from `~/.ssh` (`id_ed25519`, `id_ecdsa` or `id_rsa`), so you can connect from this machine right away. If you have no SSH key yet, `gitport init` creates one at `~/.ssh/id_ed25519` once you confirm the setup.
 
 <p align="center"> <img src="img/gitport_init_demo.gif" width="700" alt="GitPort initialization walkthrough"> </p>
 
