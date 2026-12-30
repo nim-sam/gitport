@@ -153,6 +153,14 @@ const (
 	fallbackHeight = 24
 )
 
+// Smallest terminal the dashboard lays out in. Below it panels and pop-ups no
+// longer fit their content, so a message asking for a larger terminal is shown
+// instead.
+const (
+	minWidth  = 100
+	minHeight = 30
+)
+
 // Inititializes and instantiates dashboard mdoel
 //
 // width and height are the dimensions of the terminal the dashboard is being
@@ -229,6 +237,8 @@ func New(users []model.User, invites []model.Invite, commits []model.Commit, log
 // dashboard, inner interface and panel dimensions from the given screen size.
 func (m *Model) resize(width, height int) {
 
+	m.screenWidth, m.screenHeight = width, height
+
 	// Update dimensions
 	m.dimensions.Update(width, height)
 
@@ -296,6 +306,31 @@ func (m *Model) issueInvite(user model.User) {
 	m.invitePopup.ShowCreated(user.Name, user.AccessLevel, code, m.inviteCommand(code), time.Now().Add(invite.DefaultTTL))
 	m.state = InviteState
 	m.focus = popUpPanel
+}
+
+// tooSmall reports whether the terminal is below the minimum size the
+// dashboard lays out in.
+func (m Model) tooSmall() bool {
+	return m.screenWidth < minWidth || m.screenHeight < minHeight
+}
+
+// tooSmallView asks for a larger terminal, showing the current and required
+// sizes. It is rendered in place of the dashboard while tooSmall holds.
+func (m Model) tooSmallView() string {
+	title := lipgloss.NewStyle().Bold(true).Foreground(ui.Palette.FgHighlight)
+	text := lipgloss.NewStyle().Foreground(ui.Palette.Fg)
+	muted := lipgloss.NewStyle().Foreground(ui.Palette.FgMuted).Italic(true)
+
+	return lipgloss.Place(m.screenWidth, m.screenHeight, lipgloss.Center, lipgloss.Center,
+		lipgloss.JoinVertical(lipgloss.Center,
+			title.Render("Terminal too small"),
+			"",
+			text.Render(fmt.Sprintf("Current size  %d × %d", m.screenWidth, m.screenHeight)),
+			text.Render(fmt.Sprintf("Required size %d × %d", minWidth, minHeight)),
+			"",
+			muted.Render("Enlarge the window, or press ctrl+q to quit."),
+		),
+	)
 }
 
 // currentRole re-reads the authenticated user's access level from the database
@@ -457,6 +492,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
+
+		// Keys act on a layout the user cannot see while the terminal is too
+		// small, so only quitting is allowed
+		if m.tooSmall() && msg.String() != "ctrl+q" {
+			return m, nil
+		}
 
 		switch msg.String() {
 		case "ctrl+q":
@@ -713,6 +754,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) View() string {
+
+	if m.tooSmall() {
+		return m.tooSmallView()
+	}
 
 	var leftPanelContent string
 	var rightPanelContent string
