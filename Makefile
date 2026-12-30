@@ -1,7 +1,7 @@
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
-.PHONY: build init start install uninstall test-e2e
+.PHONY: build init start install uninstall test-e2e demos
 
 install: build
 	sudo install -Dm755 bin/gitport/main $(BINDIR)/gitport
@@ -23,3 +23,9 @@ uninstall:
 # open the ssh dashboard. Needs Docker or Podman (GITPORT_E2E_ENGINE=podman).
 test-e2e:
 	go test -tags e2e -v -count=1 ./test/e2e/
+
+# Re-record the README GIFs in img/ from the tapes in demo/. Needs vhs and tmux.
+demos:
+	vhs demo/init.tape
+	vhs demo/start.tape
+	vhs demo/dashboard.tape
