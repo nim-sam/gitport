@@ -14,6 +14,7 @@ import (
 	"github.com/nim-sam/gitport/internal/model"
 	"github.com/nim-sam/gitport/internal/repository"
 	"github.com/nim-sam/gitport/internal/server"
+	"github.com/nim-sam/gitport/internal/userkey"
 	initprompter "github.com/nim-sam/gitport/ui/inline_tui/init_prompter"
 )
 
@@ -34,7 +35,18 @@ func initHandler(_ []string) error {
 		return fmt.Errorf("%s is already initialized; run `gitport start`", config.Dir(root))
 	}
 
-	p := tea.NewProgram(initprompter.New(60, 15))
+	// The Owner logs in with the host user's own SSH key, so the wizard does
+	// not ask for one
+	sshDir, err := userkey.Dir()
+	if err != nil {
+		return err
+	}
+	key, err := userkey.Find(sshDir)
+	if err != nil {
+		return fmt.Errorf("no SSH public key found in %s; create one with `ssh-keygen -t ed25519` and run `gitport init` again", userkey.Display(sshDir))
+	}
+
+	p := tea.NewProgram(initprompter.New(60, 15, userkey.Display(key.Path)))
 
 	final, err := p.Run()
 	if err != nil {
@@ -63,6 +75,7 @@ func initHandler(_ []string) error {
 	// the dashboard.
 	admin := result.GetAdmin()
 	admin.AccessLevel = model.Owner
+	admin.SshKey = key.AuthorizedKey
 	repository.UserRepo.Save(admin)
 
 	// Add a "gitport" remote to the working repository so a push reaches the
@@ -77,6 +90,7 @@ func initHandler(_ []string) error {
 	}
 
 	fmt.Printf("Initialized %s\n", config.Dir(root))
+	fmt.Printf("The owner account logs in with %s.\n", userkey.Display(key.Path))
 	fmt.Println("Run `gitport start` to launch the server.")
 
 	return nil

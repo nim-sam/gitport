@@ -4,7 +4,9 @@ package initprompter
  * The init prompter is the inline Terminal User Interface (TUI) shown by
  * `gitport init`. It walks the user through the server's starter configuration
  * one field at a time - display name, bind address, port and the single admin
- * account - then confirms before the handler persists it.
+ * account - then confirms before the handler persists it. The admin's SSH key
+ * is not asked for: the handler takes it from the host, and the review step
+ * shows which key that is.
  *
  * It renders inline (no alternate screen) so the wizard reads like a sequence
  * of shell prompts, matching the command line tool it belongs to.
@@ -12,7 +14,6 @@ package initprompter
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -35,7 +36,6 @@ const (
 	stepPort
 	stepAdminName
 	stepAdminEmail
-	stepSshKey
 	stepReview
 )
 
@@ -49,6 +49,10 @@ type Model struct {
 	width  int
 	height int
 	result *InitConfigMsg
+
+	// keySource describes the SSH key the Owner account will use, shown on
+	// the review step
+	keySource string
 }
 
 func (m Model) Init() tea.Cmd {
@@ -134,9 +138,6 @@ func (m Model) View() string {
 	case stepAdminEmail:
 		body = m.inputs[4].View()
 		hint = "Email address of the root admin. Ideally matches with your Git config.email value."
-	case stepSshKey:
-		body = m.inputs[5].View()
-		hint = "Paste your personal public SSH key which will grant you auth. access to the server."
 	case stepReview:
 		body = m.review()
 		hint = "Upon review, press Enter to save the GitPort configs."
@@ -190,11 +191,9 @@ func (m Model) review() string {
 		name = "(repository name)"
 	}
 
-	var strippedKey string
-	if len(admin.SshKey) > m.width-25 {
-		strippedKey = admin.SshKey[:m.width-25] + "…"
-	} else {
-		strippedKey = admin.SshKey
+	keySource := m.keySource
+	if limit := m.width - 25; limit > 0 && len(keySource) > limit {
+		keySource = keySource[:limit] + "…"
 	}
 
 	return lipgloss.JoinVertical(lipgloss.Left,
@@ -202,7 +201,7 @@ func (m Model) review() string {
 		row("Bind address", fmt.Sprintf("%s:%s", cfg.Host, cfg.Port)),
 		row("Admin", admin.Name),
 		row("Email", admin.Email),
-		row("SSH Key", strippedKey),
+		row("SSH Key", keySource),
 	)
 }
 
@@ -228,7 +227,6 @@ func (m Model) assemble() (config.Config, model.User) {
 		Name:        m.inputs[3].Value(),
 		Email:       m.inputs[4].Value(),
 		AccessLevel: model.Admin,
-		SshKey:      strings.ReplaceAll(m.inputs[5].Value(), "\n", ""),
 	}
 
 	return cfg, admin
@@ -250,9 +248,9 @@ func (m *Model) blurInputs() {
 	}
 }
 
-// New creates the init wizard. repoName pre-fills the display name so the
-// common case only needs a confirmation.
-func New(width int, height int) Model {
+// New creates the init wizard. keySource describes the SSH key the Owner
+// account will use, such as the path of the key found on the host.
+func New(width int, height int, keySource string) Model {
 
 	placeholders := []struct {
 		placeholder string
@@ -263,7 +261,6 @@ func New(width int, height int) Model {
 		{"Port", 5},
 		{"Username", 32},
 		{"Email Address", 128},
-		{"SSH key", 512},
 	}
 
 	inputs := make([]textinput.Model, len(placeholders))
@@ -281,9 +278,10 @@ func New(width int, height int) Model {
 	}
 
 	m := Model{
-		inputs: inputs,
-		width:  width,
-		height: height,
+		inputs:    inputs,
+		width:     width,
+		height:    height,
+		keySource: keySource,
 	}
 	m.focusInput(int(stepDisplayName))
 
@@ -302,8 +300,6 @@ func stepAsString(step step) string {
 		return "Admin username"
 	case stepAdminEmail:
 		return "Admin email"
-	case stepSshKey:
-		return "SSH Key"
 	case stepReview:
 		return "Review"
 	}
