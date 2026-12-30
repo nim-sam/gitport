@@ -64,6 +64,11 @@ type Model struct {
 	height int
 }
 
+// Err returns the error the server stopped with, or nil.
+func (m Model) Err() error {
+	return m.err
+}
+
 func (m Model) Init() tea.Cmd {
 	return nil
 }

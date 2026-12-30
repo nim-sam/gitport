@@ -75,14 +75,23 @@ func startHandler(_ []string) error {
 		runChain(ctx, root, s, prog)
 	}()
 
-	_, runErr := prog.Run()
+	final, runErr := prog.Run()
 
 	// Quitting the TUI stops the server; wait for the chain to drain before
 	// returning so the listener is fully released.
 	cancel()
 	<-chainDone
 
-	return runErr
+	if runErr != nil {
+		return runErr
+	}
+
+	// A failure stays on screen until the user quits; report it again once
+	// the view is gone so it remains in the terminal
+	if m, ok := final.(serverstatus.Model); ok && m.Err() != nil {
+		return fmt.Errorf("server stopped: %w", m.Err())
+	}
+	return nil
 }
 
 // runChain performs the startup sequence the status TUI used to drive, pushing
@@ -98,19 +107,40 @@ func runChain(ctx context.Context, root string, s server.Server, prog *tea.Progr
 		prog.Send(serverstatus.StoppedMsg{Err: err})
 	}
 
+	// The repositories panic on database errors. A failure while preparing
+	// the server is reported like any other error instead of crashing the
+	// process, naming the step that failed.
+	stage := "opening the database"
+	defer func() {
+		if r := recover(); r != nil {
+			stop(fmt.Errorf("%s: %v", stage, r))
+		}
+	}()
+
 	if err := database.Init(root); err != nil {
 		stop(err)
 		return
 	}
 	repository.Migrate()
+
+	stage = "preparing the served repository"
 	if err := s.PrepareGit(); err != nil {
 		stop(err)
 		return
 	}
+
+	stage = "storing commits"
 	s.InitCommits()
 
+	stage = "running the server"
 	done := make(chan error, 1)
 	go func() {
+		// Run has its own goroutine, out of reach of the recover above
+		defer func() {
+			if r := recover(); r != nil {
+				done <- fmt.Errorf("running the server: %v", r)
+			}
+		}()
 		done <- s.Run(ctx)
 	}()
 

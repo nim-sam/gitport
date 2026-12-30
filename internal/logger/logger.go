@@ -99,8 +99,10 @@ func saveLog(level model.LogLevel, msg string, keyvals ...interface{}) model.Log
 
 	// Persist only once the database is initialized. Commands such as the root
 	// help run before database.Init, so logging must degrade gracefully there.
+	// A failed write is dropped rather than raised: logging is often how a
+	// database failure is reported, and must not fail with it.
 	if database.DB != nil {
-		repository.LogRepo.Save(entry)
+		_ = repository.LogRepo.DB.Create(&entry).Error
 	}
 
 	// Fan out to any live sinks without blocking the caller: a slow or stalled
