@@ -14,6 +14,7 @@ import (
 	"github.com/nim-sam/gitport/internal/model"
 	"github.com/nim-sam/gitport/internal/repository"
 	"github.com/nim-sam/gitport/internal/server"
+	"github.com/nim-sam/gitport/internal/serverlock"
 	serverstatus "github.com/nim-sam/gitport/ui/inline_tui/server_status"
 )
 
@@ -29,6 +30,14 @@ func startHandler(_ []string) error {
 	if !config.Exists(root) {
 		return fmt.Errorf("gitport is not initialized in %s; run `gitport init` first\n", root)
 	}
+
+	// One server per repository: a second one would share the database and
+	// corrupt its journal. The lock is taken before anything is opened.
+	release, err := serverlock.Acquire(root)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	cfg, err := config.Load(root)
 	if err != nil {
