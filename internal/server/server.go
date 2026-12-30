@@ -58,6 +58,10 @@ type Server struct {
 	// wiring the dashboard, which builds invite commands from it.
 	dialHost string
 
+	// stopping is closed when the server begins shutting down, so open
+	// dashboards can quit instead of holding the shutdown open.
+	stopping <-chan struct{}
+
 	// Ready, when non-nil, is closed once the TCP listener is bound and the
 	// server is accepting connections. It lets a caller (such as the start TUI)
 	// tell "listening" apart from "still starting". Run closes it at most once,
@@ -159,6 +163,21 @@ func (s Server) Run(ctx context.Context) error {
 	}
 
 	s.dialHost = dialHost
+	s.stopping = ctx.Done()
+
+	// A dashboard never ends on its own, so a graceful shutdown would wait out
+	// its full timeout. Tell the user why their dashboard closed.
+	stoppedNotice := func(next ssh.Handler) ssh.Handler {
+		return func(sess ssh.Session) {
+			next(sess)
+			select {
+			case <-s.stopping:
+				// The client terminal is raw, so the line ends with \r\n
+				wish.Print(sess, "The GitPort server was stopped.\r\n")
+			default:
+			}
+		}
+	}
 
 	connect := "ssh " + dialHost
 	if port != "22" {
@@ -172,7 +191,8 @@ func (s Server) Run(ctx context.Context) error {
 		wish.WithPublicKeyAuth(s.authorize),
 		wish.WithBanner(fmt.Sprintf("GitPort is served over ssh. Connect with: %s. Type 'exit' to disconnect.", connect)),
 		wish.WithMiddleware(
-			wishbubbletea.Middleware(s.dashboardHandler),
+			wishbubbletea.MiddlewareWithProgramHandler(s.dashboardProgram, termenv.Ascii),
+			stoppedNotice,
 			activeterm.Middleware(), // Bubble Tea apps usually require a PTY.
 			s.gitMiddleware(),       // Serve git over the same endpoint; non-git sessions fall through to the TUI.
 			s.inviteMiddleware(),    // Register the key of a client that connected with an invite code.
@@ -235,6 +255,24 @@ func (s Server) Run(ctx context.Context) error {
 		}
 		return nil
 	}
+}
+
+// dashboardProgram runs a dashboard for the session, and quits it when the
+// server stops so the user gets their terminal back cleanly and the shutdown
+// only waits on git operations still in progress.
+func (s Server) dashboardProgram(sess ssh.Session) *tea.Program {
+	m, opts := s.dashboardHandler(sess)
+	p := tea.NewProgram(m, append(opts, wishbubbletea.MakeOptions(sess)...)...)
+
+	go func() {
+		select {
+		case <-s.stopping:
+			p.Quit()
+		case <-sess.Context().Done():
+		}
+	}()
+
+	return p
 }
 
 // dashboardHandler wires a freshly loaded dashboard to every inbound ssh
