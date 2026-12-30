@@ -40,13 +40,19 @@ GitPort is a <b> self-hosted Git server </b> designed for local area networks (L
 
 </details>
 
+### Download a release
+
+Pre-built binaries for Linux, macOS and Windows (amd64 and arm64) are attached to every [release](https://github.com/nim-sam/gitport/releases). Extract the archive and put `gitport` somewhere on your `PATH`.
+
 ### Build and install
 
 ``` bash
-git clone 
+git clone https://github.com/nim-sam/gitport.git
 cd gitport
 make
 ```
+
+`make` builds GitPort and installs it to `/usr/local/bin` (override with `PREFIX=...`). It uses `sudo` to install the binary and to let it bind port 22 without running as root.
 
 ## Getting Started
 
@@ -97,6 +103,10 @@ GitPort will start serving the repository over SSH and announce its address on s
 
 <p align="center"> <img src="img/gitport_start_demo.gif" width="700" alt="Starting the GitPort server"> </p>
 
+Press `ctrl+c` or `ctrl+q` to stop the server. Anyone connected to the dashboard is disconnected with a notice, and git operations still in progress are given time to finish.
+
+Only one server can run for a repository at a time. Running `gitport start` again while a server is up exits with an error naming the running server's PID.
+
 ### 4\. Clone the repository
 
 Use the SSH address displayed at startup to access the repository from another machine on your LAN.
@@ -139,3 +149,38 @@ ssh -p 2222 <name>.local
 > mDNS works on the local network. If `<name>.local` does not resolve, connect using the server's IP address instead.
 
 <p align="center"> <img src="img/gitport_ssh_demo.gif" width="1000" alt="GitPort SSH terminal dashboard"> </p>
+
+The dashboard needs a terminal of at least 100 × 30 characters, and refreshes on its own while it is open. Press `tab` to switch tabs, `?` for the keys available on each tab, and `ctrl+q` to disconnect.
+
+### Adding users
+
+Nobody can connect until they have an account. To add someone, open the **User Management** tab and press `ctrl+n`:
+
+1. Enter their name, email and access level, then select **Invite**.
+2. GitPort shows a one-time command such as `ssh -p 2222 invite-ABCD-EFGH@<name>.local`. Send it to them.
+3. When they run it, GitPort registers the SSH key they connected with to their account. From then on they connect and use git with that key like everyone else.
+
+An invite code works once and expires after 24 hours. Only a hash of it is stored, so the code is shown only when it is created. Select a pending invite and press `ctrl+e` to issue a new code or revoke it.
+
+### Access levels
+
+| Level | Clone and pull | Push | Manage users and server settings |
+| --- | :---: | :---: | :---: |
+| **Read** | ✓ | | |
+| **Write** | ✓ | ✓ | |
+| **Admin** | ✓ | ✓ | ✓ |
+| **Owner** | ✓ | ✓ | ✓ |
+
+The Owner is the account created by `gitport init`. There is one Owner, and other admins cannot edit or remove it.
+
+---
+
+## Development
+
+``` bash
+go test ./...   # unit tests
+make test-e2e   # two hosts on a private network clone, push, pull and open the dashboard (needs Docker or Podman)
+make demos      # re-record the GIFs in img/ (needs vhs and tmux)
+```
+
+The demo recordings are scripted with [VHS](https://github.com/charmbracelet/vhs) in [`demo/`](demo). They run in a throwaway sandbox under `/tmp/gitport-demo` with its own SSH key, so your own keys and `known_hosts` are not touched.
