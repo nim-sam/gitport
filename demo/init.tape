@@ -1,7 +1,7 @@
 # Records img/gitport_init_demo.gif. Run from the repository root:
-#   vhs demo/init.tape
+#   demo/record.sh demo/init.tape img/gitport_init_demo.gif
 
-Output img/gitport_init_demo.gif
+Output "/tmp/gitport-demo-frames-init/"
 
 Set Width 1100
 Set Height 680
@@ -9,17 +9,15 @@ Set FontFamily "JetBrainsMono Nerd Font Mono"
 Set TypingSpeed 60ms
 
 Hide
-Type "source demo/setup.sh empty && clear && echo ready"
+Type "source demo/setup.sh empty && demo_ready"
 Enter
-Wait+Screen@3m /ready/
+Wait+Screen@3m /sandbox is ready/
 Type "clear"
 Enter
+Sleep 500ms
 Show
 
 Sleep 500ms
-Type "git init -q"
-Enter
-Sleep 700ms
 Type "gitport init"
 Enter
 Sleep 2s

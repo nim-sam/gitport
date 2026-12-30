@@ -180,7 +180,7 @@ The Owner is the account created by `gitport init`. There is one Owner, and othe
 ``` bash
 go test ./...   # unit tests
 make test-e2e   # two hosts on a private network clone, push, pull and open the dashboard (needs Docker or Podman)
-make demos      # re-record the GIFs in img/ (needs vhs and tmux)
+make demos      # re-record the GIFs in img/ (needs vhs, ffmpeg and tmux)
 ```
 
 The demo recordings are scripted with [VHS](https://github.com/charmbracelet/vhs) in [`demo/`](demo). They run in a throwaway sandbox under `/tmp/gitport-demo` with its own SSH key, so your own keys and `known_hosts` are not touched.
