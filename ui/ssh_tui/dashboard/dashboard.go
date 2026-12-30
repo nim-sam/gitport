@@ -130,6 +130,11 @@ type Model struct {
 	// Pop-up showing a freshly issued invite
 	invitePopup invitepopup.Model
 
+	// Refresh state (see refresh.go): the ID of the newest log shown, and the
+	// fingerprint of the commits shown
+	lastLogID          uint
+	commitsFingerprint string
+
 	// Address invitees connect to, used to build the command in the invite
 	// pop-up. Set by the server through SetEndpoint.
 	endpointHost string
@@ -225,6 +230,7 @@ func New(users []model.User, invites []model.Invite, commits []model.Commit, log
 		confirmUserDeletionDialog: dia,
 		help:                      h,
 		currentUser:               current,
+		lastLogID:                 lastID(logs),
 	}
 
 	// Lay the dashboard out immediately so the very first frame is sized
@@ -457,6 +463,7 @@ func (m Model) Init() tea.Cmd {
 		m.commitViewport.Init(),
 		m.serverLogs.Init(),
 		m.help.Init(),
+		m.scheduleRefresh(),
 	)
 }
 
@@ -470,6 +477,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// Propagate the new terminal dimensions to every sub-model
 		m.resize(msg.Width, msg.Height)
+
+	// A snapshot of the database arrived: update what changed and schedule
+	// the next one
+	case refreshMsg:
+		cmd := m.applyRefresh(msg)
+		return m, tea.Batch(cmd, m.scheduleRefresh())
 
 	// Selection messages are addressed to the panel mirroring the list, so they
 	// are delivered there directly, whichever tab is open. This also covers the

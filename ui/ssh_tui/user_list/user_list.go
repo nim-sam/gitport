@@ -93,8 +93,36 @@ func (m *Model) UpdateInvites(invites []model.Invite) {
 	m.refreshItems()
 }
 
-// refreshItems rebuilds the list's items from UserData and InviteData
-func (m *Model) refreshItems() {
+// Refresh replaces the listed users and invites with their current state. The
+// highlighted entry stays highlighted when it is still present and no filter
+// is applied; otherwise the highlight keeps its position, so a redeemed invite
+// is followed by the user it created. A UserSelectionMsg is returned when the
+// highlighted user changes as a result, including an edit to that user.
+func (m *Model) Refresh(users []model.User, invites []model.Invite) tea.Cmd {
+	previous, hadPrevious := m.listModel.SelectedItem().(userItem)
+
+	m.UserData = users
+	m.InviteData = invites
+	cmd := m.refreshItems()
+
+	if hadPrevious && m.listModel.FilterState() == list.Unfiltered {
+		for i, item := range m.listModel.Items() {
+			if it := item.(userItem); it.id == previous.id && it.invite == previous.invite {
+				m.listModel.Select(i)
+				break
+			}
+		}
+	}
+	if n := len(m.listModel.VisibleItems()); n > 0 && m.listModel.Index() >= n {
+		m.listModel.Select(n - 1)
+	}
+
+	return tea.Batch(cmd, m.announceSelection())
+}
+
+// refreshItems rebuilds the list's items from UserData and InviteData. It
+// returns the command the list issues to re-apply an active filter.
+func (m *Model) refreshItems() tea.Cmd {
 
 	// Converting <users> list to list.Item list
 	var userList []list.Item
@@ -126,10 +154,12 @@ func (m *Model) refreshItems() {
 			expiresAt:   inv.ExpiresAt,
 		})
 	}
-	m.listModel.SetItems(userList)
+	cmd := m.listModel.SetItems(userList)
 
 	// Hide status bar if list is empty
 	m.listModel.SetShowStatusBar(len(userList) > 0)
+
+	return cmd
 }
 
 func New(users []model.User) Model {

@@ -94,12 +94,11 @@ func (c Model) View() string {
 	return container.Render(c.listModel.View())
 }
 
-func New(commits []model.Commit) Model {
-
-	// Initializing commit items
-	var commitItems []list.Item
+// commitItems converts commits into list items, in the same order.
+func commitItems(commits []model.Commit) []list.Item {
+	var items []list.Item
 	for _, commit := range commits {
-		commitItems = append(commitItems,
+		items = append(items,
 			CommitItem{
 				id:      commit.Hash,
 				author:  commit.Author,
@@ -109,6 +108,36 @@ func New(commits []model.Commit) Model {
 			},
 		)
 	}
+	return items
+}
+
+// SetCommits replaces the listed commits, keeping the selected commit selected
+// when it is still present and no filter is applied. A CommitSelectionMsg is
+// returned when the selected commit changes as a result.
+func (c *Model) SetCommits(commits []model.Commit) tea.Cmd {
+	c.commits = commits
+	cmd := c.listModel.SetItems(commitItems(commits))
+
+	if c.listModel.FilterState() == list.Unfiltered {
+		for i, commit := range commits {
+			if commit.Hash == c.selectedHash {
+				c.listModel.Select(i)
+				break
+			}
+		}
+	}
+	if n := len(c.listModel.VisibleItems()); n > 0 && c.listModel.Index() >= n {
+		c.listModel.Select(n - 1)
+	}
+
+	if commit := c.GetCurrentCommit(); commit.Hash != c.selectedHash {
+		c.selectedHash = commit.Hash
+		cmd = tea.Batch(cmd, newCommitSelectionMsg(commit))
+	}
+	return cmd
+}
+
+func New(commits []model.Commit) Model {
 
 	// Defining new delegate
 	delegate := list.NewDefaultDelegate()
@@ -148,7 +177,7 @@ func New(commits []model.Commit) Model {
 		Faint(true)
 
 	// Creating list model
-	model := list.New(commitItems, delegate, 0, 0)
+	model := list.New(commitItems(commits), delegate, 0, 0)
 	model.SetShowHelp(false)
 	model.SetShowTitle(false)
 	model.SetShowStatusBar(true)

@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"database/sql"
+	"fmt"
 	"sort"
 
 	"github.com/nim-sam/gitport/internal/model"
@@ -35,4 +37,20 @@ func LoadCommitsNewestFirst() []model.Commit {
 	})
 
 	return commits
+}
+
+// CommitsFingerprint returns a cheap summary of the commits table that
+// changes whenever its contents do: the row count and the newest creation
+// time. Every push rebuilds the table, giving each row a new creation time, so
+// callers can poll it and only load commits, diffs included, on a change.
+func CommitsFingerprint() (string, error) {
+	var count int64
+	var newest sql.NullString
+	err := CommitRepo.DB.Model(&model.Commit{}).
+		Select("count(*), max(created_at)").
+		Row().Scan(&count, &newest)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d|%s", count, newest.String), nil
 }

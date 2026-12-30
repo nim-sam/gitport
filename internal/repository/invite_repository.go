@@ -86,11 +86,19 @@ func RedeemInvite(inviteID uint, key ssh.PublicKey, now time.Time) (model.User, 
 // OpenInvites returns every invite not yet redeemed, oldest first, including
 // expired ones so they stay visible until revoked.
 func OpenInvites() []model.Invite {
-	var invites []model.Invite
-	if err := InviteRepo.DB.Where("used_at IS NULL").Order("created_at").Find(&invites).Error; err != nil {
+	invites, err := FindOpenInvites()
+	if err != nil {
 		panic(err)
 	}
 	return invites
+}
+
+// FindOpenInvites is the non-panicking counterpart to OpenInvites, for
+// callers outside the request path such as background refreshes.
+func FindOpenInvites() ([]model.Invite, error) {
+	var invites []model.Invite
+	err := InviteRepo.DB.Where("used_at IS NULL").Order("created_at").Find(&invites).Error
+	return invites, err
 }
 
 // RevokeInvite deletes an open invite so its code stops working. A redeemed

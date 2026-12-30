@@ -52,6 +52,41 @@ func (m Model) View() string {
 	return tableContainer.Render(m.table.View())
 }
 
+// logRow renders a log entry as a table row.
+func logRow(log model.Log) table.Row {
+	var logLevel string
+	switch log.Level {
+	case model.Warning:
+		logLevel = "Warning"
+	case model.Error:
+		logLevel = "Error"
+	case model.Info:
+		logLevel = "Info"
+	}
+	return table.Row{logLevel, log.Date, log.Message}
+}
+
+// AppendLogs adds entries newer than those listed, oldest first as they are
+// stored. They are shown at the top. A selection at the top follows the newest
+// entry; one further down stays on the same entry.
+func (m *Model) AppendLogs(logs []model.Log) {
+	if len(logs) == 0 {
+		return
+	}
+
+	rows := make([]table.Row, 0, len(logs)+len(m.table.Rows()))
+	for i := len(logs) - 1; i >= 0; i-- {
+		rows = append(rows, logRow(logs[i]))
+	}
+	rows = append(rows, m.table.Rows()...)
+
+	cursor := m.table.Cursor()
+	m.table.SetRows(rows)
+	if cursor > 0 {
+		m.table.SetCursor(cursor + len(logs))
+	}
+}
+
 func New(l []model.Log) Model {
 
 	cols := []table.Column{
@@ -60,20 +95,10 @@ func New(l []model.Log) Model {
 		{Title: "MESSAGE", Width: 30},
 	}
 
+	// Newest first
 	var rows []table.Row
 	for _, log := range l {
-		var logLevel string
-		switch log.Level {
-		case model.Warning:
-			logLevel = "Warning"
-		case model.Error:
-			logLevel = "Error"
-		case model.Info:
-			logLevel = "Info"
-		}
-
-		rows = append([]table.Row{[]string{logLevel, log.Date, log.Message}}, rows...)
-		// rows = append(rows, []string{logLevel, log.Date, log.Message})
+		rows = append([]table.Row{logRow(log)}, rows...)
 	}
 
 	newTable := table.New(
