@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-12-30
+
+### Added
+- Users connected to the dashboard are told "The GitPort server was stopped." when the server shuts down.
+- Demo recordings scripted with VHS in `demo/`, re-recorded with `make demos` in a throwaway sandbox that leaves your own SSH keys and `known_hosts` untouched.
+- README sections on adding users with invites, access levels, stopping the server, the dashboard's minimum size and keys, pre-built release downloads, and development.
+
+### Changed
+- Quitting `gitport start` closes every connected dashboard, so one `ctrl+c` stops the server at once instead of waiting up to 30 seconds for open sessions. Git operations still in progress keep their grace period.
+- The README demo GIFs show the current init wizard, server view and dashboard, including invites, sample users' activity and commit diffs, in JetBrainsMono Nerd Font.
+
+### Fixed
+- The init wizard and server view losing their bottom border when quitting, with the next message printed in its place.
+- Connected users' terminals being left on the dashboard screen when the server stopped.
+- Error messages from the CLI not ending with a newline, which put the shell prompt on the same line.
+- The README's `git clone` command missing its URL.
+
 ## [0.1.4] - 2026-12-29
 
 ### Added
