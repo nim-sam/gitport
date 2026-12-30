@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-29
+
+### Added
+- `gitport init` takes the owner's SSH public key from `~/.ssh` (`id_ed25519`, `id_ecdsa` or `id_rsa`, and their `-sk` variants), so the owner can connect from that machine right away. The review step shows which key is used.
+- When the host has no SSH key, `gitport init` creates an ed25519 key pair at `~/.ssh/id_ed25519` once the setup is confirmed, with the permissions `ssh-keygen` uses. Existing key files are never overwritten.
+- `gitport start` refuses to run while another server is running for the same repository, naming its PID when known. The lock is held by the operating system, so a crashed server never leaves it behind.
+
+### Changed
+- The init wizard only asks for the admin's name and email as credentials.
+- Startup errors are shown in the status view and printed once it closes, naming the step that failed.
+
+### Fixed
+- Two servers on the same repository crashing with `disk I/O error (5898)` as they deleted each other's database journal, including after `.gitport` was deleted and re-initialized while a server was running.
+- Startup failures crashing `gitport start` with a raw panic.
+- A failed database write while logging crashing the server.
+
+### Removed
+- The SSH key prompt from `gitport init`.
+
 ## [0.1.3] - 2026-12-29
 
 ### Added
