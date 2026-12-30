@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-29
+
+### Added
+- The dashboard stays up to date while it is open: users, invites, commits and logs are reloaded every 2 seconds, so redeemed invites, pushes and new log entries appear without reconnecting. Selections, filters and open pop-ups are kept.
+- "New code" button on the Pending Invite pop-up, which replaces a lost or expired invite's code and resets its expiry to 24 hours. The previous code stops working.
+- A message asking for a larger terminal when the dashboard is below 100×30, showing the current and required sizes. Only `ctrl+q` works until the terminal is enlarged.
+
+### Changed
+- Invite commands target the address the server announces: its `.local` name, or its LAN IP address when the mDNS announcement fails.
+- The invite pop-up is built with `New()` like the other dashboard components.
+
+### Fixed
+- Invite commands pointing at an unreachable `.local` name on networks without mDNS.
+- Pop-up forms and panels being cut off on small terminals such as 80×24.
+
 ## [0.1.2] - 2026-12-28
 
 ### Added
