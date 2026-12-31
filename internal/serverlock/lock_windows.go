@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/nim-sam/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/config"
 )
 
 // errSharingViolation is returned when another process has the file open

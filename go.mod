@@ -1,4 +1,4 @@
-module github.com/nim-sam/gitport
+module github.com/gitport-dev/gitport
 
 go 1.26.8
 

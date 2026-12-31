@@ -47,13 +47,13 @@ changelog:
       - "merge pull request"
       - "Merge branch"
 
-# brew install nim-sam/tap/gitport
+# brew install gitport-dev/tap/gitport
 homebrew_casks:
   - name: gitport
     repository:
-      owner: nim-sam
+      owner: gitport-dev
       name: homebrew-tap
-    homepage: https://github.com/nim-sam/gitport
+    homepage: https://github.com/gitport-dev/gitport
     description: Zero-config Git server for your local network, with an SSH dashboard
     license: MIT
     commit_msg_template: "Updated gitport to {{ .Tag }}"
@@ -68,14 +68,14 @@ homebrew_casks:
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/gitport"]
           end
 
-# scoop bucket add nim-sam https://github.com/nim-sam/scoop-bucket
+# scoop bucket add gitport-dev https://github.com/gitport-dev/scoop-bucket
 # scoop install gitport
 scoops:
   - name: gitport
     repository:
-      owner: nim-sam
+      owner: gitport-dev
       name: scoop-bucket
-    homepage: https://github.com/nim-sam/gitport
+    homepage: https://github.com/gitport-dev/gitport
     description: Zero-config Git server for your local network, with an SSH dashboard
     license: MIT
     commit_msg_template: "Updated gitport to {{ .Tag }}"
@@ -83,6 +83,6 @@ scoops:
 
 release:
   github:
-    owner: nim-sam
+    owner: gitport-dev
     name: gitport
   prerelease: auto

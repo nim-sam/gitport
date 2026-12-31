@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nim-sam/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/config"
 )
 
 // LockedError is returned by Acquire while another server holds the lock.

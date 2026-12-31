@@ -6,11 +6,11 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/sshkey"
-	"github.com/nim-sam/gitport/pkg/selector"
-	_ "github.com/nim-sam/gitport/pkg/sizable"
-	"github.com/nim-sam/gitport/ui"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/sshkey"
+	"github.com/gitport-dev/gitport/pkg/selector"
+	_ "github.com/gitport-dev/gitport/pkg/sizable"
+	"github.com/gitport-dev/gitport/ui"
 )
 
 // inputGutter is the horizontal space reserved around a text input inside

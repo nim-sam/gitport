@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/charmbracelet/log"
-	"github.com/nim-sam/gitport/internal/database"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/database"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/repository"
 )
 
 // Sink consumes log entries. Register one with AddSink.

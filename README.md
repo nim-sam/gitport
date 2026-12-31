@@ -4,8 +4,8 @@
 
 <p align="center">
   <a href="https://golang.org"><img src="https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white" alt="Go version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/nim-sam/gitport" alt="License"></a>
-  <a href="https://github.com/nim-sam/gitport/releases"><img src="https://img.shields.io/github/v/release/nim-sam/gitport" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/gitport-dev/gitport" alt="License"></a>
+  <a href="https://github.com/gitport-dev/gitport/releases"><img src="https://img.shields.io/github/v/release/gitport-dev/gitport" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-linux%20%7C%20macOS-lightgrey" alt="Platform">
 </p>
 
@@ -42,7 +42,7 @@ GitPort needs `git` on the machine running the server. Building it yourself also
 ### Homebrew (macOS and Linux)
 
 ``` bash
-brew install nim-sam/tap/gitport
+brew install gitport-dev/tap/gitport
 ```
 
 Homebrew installs `git` too if it is missing.
@@ -50,7 +50,7 @@ Homebrew installs `git` too if it is missing.
 ### Scoop (Windows)
 
 ``` powershell
-scoop bucket add nim-sam https://github.com/nim-sam/scoop-bucket
+scoop bucket add gitport-dev https://github.com/gitport-dev/scoop-bucket
 scoop install gitport
 ```
 
@@ -59,19 +59,19 @@ Scoop installs `git` too if it is missing.
 ### Install with Go
 
 ``` bash
-go install github.com/nim-sam/gitport/cmd/gitport@latest
+go install github.com/gitport-dev/gitport/cmd/gitport@latest
 ```
 
 This puts `gitport` in `$(go env GOPATH)/bin`, which should be on your `PATH`. To serve on port 22 without root, grant it the capability once: `sudo setcap 'cap_net_bind_service=+ep' "$(go env GOPATH)/bin/gitport"`.
 
 ### Download a release
 
-Pre-built binaries for Linux, macOS and Windows (amd64 and arm64) are attached to every [release](https://github.com/nim-sam/gitport/releases). Extract the archive (a `.zip` on Windows) and put `gitport` somewhere on your `PATH`.
+Pre-built binaries for Linux, macOS and Windows (amd64 and arm64) are attached to every [release](https://github.com/gitport-dev/gitport/releases). Extract the archive (a `.zip` on Windows) and put `gitport` somewhere on your `PATH`.
 
 ### Build and install
 
 ``` bash
-git clone https://github.com/nim-sam/gitport.git
+git clone https://github.com/gitport-dev/gitport.git
 cd gitport
 make
 ```

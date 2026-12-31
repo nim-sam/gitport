@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/nim-sam/gitport/internal/model"
-	orm "github.com/nim-sam/gitport/pkg/mini_orm"
+	"github.com/gitport-dev/gitport/internal/model"
+	orm "github.com/gitport-dev/gitport/pkg/mini_orm"
 )
 
 // Commit Repository

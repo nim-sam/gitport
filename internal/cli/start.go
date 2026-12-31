@@ -8,14 +8,14 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/database"
-	"github.com/nim-sam/gitport/internal/logger"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/repository"
-	"github.com/nim-sam/gitport/internal/server"
-	"github.com/nim-sam/gitport/internal/serverlock"
-	serverstatus "github.com/nim-sam/gitport/ui/inline_tui/server_status"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/database"
+	"github.com/gitport-dev/gitport/internal/logger"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/server"
+	"github.com/gitport-dev/gitport/internal/serverlock"
+	serverstatus "github.com/gitport-dev/gitport/ui/inline_tui/server_status"
 )
 
 // startHandler launches the server under the inline status TUI. The TUI is

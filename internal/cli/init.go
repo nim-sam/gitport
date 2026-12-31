@@ -10,13 +10,13 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/go-git/go-git/v5"
 
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/database"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/repository"
-	"github.com/nim-sam/gitport/internal/server"
-	"github.com/nim-sam/gitport/internal/userkey"
-	initprompter "github.com/nim-sam/gitport/ui/inline_tui/init_prompter"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/database"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/server"
+	"github.com/gitport-dev/gitport/internal/userkey"
+	initprompter "github.com/gitport-dev/gitport/ui/inline_tui/init_prompter"
 )
 
 // initHandler captures the server's starter configuration through the inline

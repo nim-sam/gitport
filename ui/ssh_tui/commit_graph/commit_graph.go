@@ -11,10 +11,10 @@ import (
 	"github.com/NimbleMarkets/ntcharts/v2/linechart/timeserieslinechart"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/ui"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/ui"
 
-	_ "github.com/nim-sam/gitport/pkg/sizable"
+	_ "github.com/gitport-dev/gitport/pkg/sizable"
 )
 
 const (

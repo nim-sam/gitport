@@ -1,8 +1,8 @@
 package repository
 
 import (
-	"github.com/nim-sam/gitport/internal/database"
-	"github.com/nim-sam/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/database"
+	"github.com/gitport-dev/gitport/internal/model"
 )
 
 // Migrate binds the open database handle to every repository and creates the

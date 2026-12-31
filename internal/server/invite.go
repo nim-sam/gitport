@@ -9,10 +9,10 @@ import (
 	"github.com/charmbracelet/ssh"
 	"github.com/charmbracelet/wish"
 
-	"github.com/nim-sam/gitport/internal/invite"
-	"github.com/nim-sam/gitport/internal/logger"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/invite"
+	"github.com/gitport-dev/gitport/internal/logger"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/repository"
 )
 
 // inviteCtxKey holds, on the connection context, the ID of the invite that

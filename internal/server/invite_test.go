@@ -14,13 +14,13 @@ import (
 
 	gossh "golang.org/x/crypto/ssh"
 
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/database"
-	"github.com/nim-sam/gitport/internal/invite"
-	"github.com/nim-sam/gitport/internal/logger"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/repository"
-	"github.com/nim-sam/gitport/internal/sshkey"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/database"
+	"github.com/gitport-dev/gitport/internal/invite"
+	"github.com/gitport-dev/gitport/internal/logger"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/sshkey"
 )
 
 // startTestServer runs a GitPort server on a free loopback port over a fresh

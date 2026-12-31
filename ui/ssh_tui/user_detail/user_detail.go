@@ -10,9 +10,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	lipglosstable "github.com/charmbracelet/lipgloss/table"
-	"github.com/nim-sam/gitport/internal/model"
-	_ "github.com/nim-sam/gitport/pkg/sizable"
-	"github.com/nim-sam/gitport/ui"
+	"github.com/gitport-dev/gitport/internal/model"
+	_ "github.com/gitport-dev/gitport/pkg/sizable"
+	"github.com/gitport-dev/gitport/ui"
 )
 
 /*

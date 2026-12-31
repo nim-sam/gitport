@@ -1,8 +1,8 @@
 package initprompter
 
 import (
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/model"
 )
 
 // InitConfigMsg carries the configuration gathered by the init prompter back

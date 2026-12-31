@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nim-sam/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/model"
 )
 
 // User Item definition. An item is either a registered user or a pending

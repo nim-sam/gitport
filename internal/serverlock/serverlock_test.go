@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/nim-sam/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/config"
 )
 
 func newRepo(t *testing.T) string {

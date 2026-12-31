@@ -22,12 +22,12 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/muesli/termenv"
 
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/logger"
-	"github.com/nim-sam/gitport/internal/mdns"
-	"github.com/nim-sam/gitport/internal/repository"
-	"github.com/nim-sam/gitport/internal/util"
-	"github.com/nim-sam/gitport/ui/ssh_tui/dashboard"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/logger"
+	"github.com/gitport-dev/gitport/internal/mdns"
+	"github.com/gitport-dev/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/util"
+	"github.com/gitport-dev/gitport/ui/ssh_tui/dashboard"
 )
 
 const (

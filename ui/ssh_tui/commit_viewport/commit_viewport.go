@@ -8,9 +8,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/lipgloss/table"
 	"github.com/charmbracelet/x/ansi"
-	_ "github.com/nim-sam/gitport/pkg/sizable"
-	"github.com/nim-sam/gitport/ui"
-	commithistory "github.com/nim-sam/gitport/ui/ssh_tui/commit_history"
+	_ "github.com/gitport-dev/gitport/pkg/sizable"
+	"github.com/gitport-dev/gitport/ui"
+	commithistory "github.com/gitport-dev/gitport/ui/ssh_tui/commit_history"
 )
 
 /*

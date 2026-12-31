@@ -13,10 +13,10 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/logger"
-	"github.com/nim-sam/gitport/internal/mdns"
-	"github.com/nim-sam/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/logger"
+	"github.com/gitport-dev/gitport/internal/mdns"
+	"github.com/gitport-dev/gitport/internal/model"
 )
 
 // commitSyncMu serializes commit-table rebuilds. A Server value is copied

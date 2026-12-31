@@ -9,9 +9,9 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 	"gorm.io/gorm"
 
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/sshkey"
-	orm "github.com/nim-sam/gitport/pkg/mini_orm"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/sshkey"
+	orm "github.com/gitport-dev/gitport/pkg/mini_orm"
 )
 
 // Invite Repository

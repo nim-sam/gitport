@@ -19,10 +19,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/pkg/selector"
-	"github.com/nim-sam/gitport/ui"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/pkg/selector"
+	"github.com/gitport-dev/gitport/ui"
 
 	"github.com/charmbracelet/lipgloss/table"
 )

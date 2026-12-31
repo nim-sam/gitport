@@ -1,6 +1,6 @@
 package dashboard
 
-import "github.com/nim-sam/gitport/pkg/sizable"
+import "github.com/gitport-dev/gitport/pkg/sizable"
 
 // The dimension struct holds the width and height value of
 // a ui component. This struct was created in an effort to reduce

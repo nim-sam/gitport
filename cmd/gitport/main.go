@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/nim-sam/gitport/internal/cli"
+	"github.com/gitport-dev/gitport/internal/cli"
 )
 
 func main() {

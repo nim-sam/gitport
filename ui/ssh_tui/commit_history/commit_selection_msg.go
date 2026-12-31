@@ -2,7 +2,7 @@ package commithistory
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/nim-sam/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/model"
 )
 
 // Commit Selection Message

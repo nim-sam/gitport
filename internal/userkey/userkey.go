@@ -16,7 +16,7 @@ import (
 
 	gossh "golang.org/x/crypto/ssh"
 
-	"github.com/nim-sam/gitport/internal/sshkey"
+	"github.com/gitport-dev/gitport/internal/sshkey"
 )
 
 // names lists the key files looked up, in order of preference. They are all

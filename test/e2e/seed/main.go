@@ -15,11 +15,11 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nim-sam/gitport/internal/config"
-	"github.com/nim-sam/gitport/internal/database"
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/repository"
-	"github.com/nim-sam/gitport/internal/sshkey"
+	"github.com/gitport-dev/gitport/internal/config"
+	"github.com/gitport-dev/gitport/internal/database"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/sshkey"
 )
 
 // userFlags collects repeated -user flags.

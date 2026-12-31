@@ -3,9 +3,9 @@ package server
 import (
 	"github.com/charmbracelet/ssh"
 
-	"github.com/nim-sam/gitport/internal/model"
-	"github.com/nim-sam/gitport/internal/repository"
-	"github.com/nim-sam/gitport/internal/sshkey"
+	"github.com/gitport-dev/gitport/internal/model"
+	"github.com/gitport-dev/gitport/internal/repository"
+	"github.com/gitport-dev/gitport/internal/sshkey"
 )
 
 // authorize accepts a connection when the presented public key matches one

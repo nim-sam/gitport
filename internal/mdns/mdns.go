@@ -12,8 +12,8 @@ import (
 
 	"github.com/grandcat/zeroconf"
 
-	"github.com/nim-sam/gitport/internal/logger"
-	"github.com/nim-sam/gitport/internal/util"
+	"github.com/gitport-dev/gitport/internal/logger"
+	"github.com/gitport-dev/gitport/internal/util"
 )
 
 const (

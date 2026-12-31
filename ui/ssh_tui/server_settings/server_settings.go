@@ -10,9 +10,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	lipglosstable "github.com/charmbracelet/lipgloss/table"
-	"github.com/nim-sam/gitport/internal/config"
-	_ "github.com/nim-sam/gitport/pkg/sizable"
-	"github.com/nim-sam/gitport/ui"
+	"github.com/gitport-dev/gitport/internal/config"
+	_ "github.com/gitport-dev/gitport/pkg/sizable"
+	"github.com/gitport-dev/gitport/ui"
 )
 
 const (
