@@ -13,6 +13,8 @@ builds:
     binary: gitport
     env:
       - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/nim-sam/gitport/internal/cli.Version={{.Version}}
     goos:
       - linux
       - darwin

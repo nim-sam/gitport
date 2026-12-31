@@ -15,6 +15,7 @@ Usage:
   gitport init    Prompt for the server's starter configuration, then create
                   the .gitport directory with the config and database.
   gitport start   Run the server. Requires an initialized repository.
+  gitport version Print the GitPort version.
 `
 
 // Run registers the command tree and dispatches on os.Args[1:].
@@ -39,6 +40,20 @@ func Run() error {
 		WithDesc("Run the GitPort server.").
 		WithUsage("gitport start").
 		WithHandler(startHandler).
+		Register()
+
+	pecan.NewCommand().
+		WithName("version").
+		WithDesc("Print the GitPort version.").
+		WithUsage("gitport version").
+		WithHandler(versionHandler).
+		Register()
+
+	pecan.NewCommand().
+		WithName("--version").
+		WithDesc("Print the GitPort version.").
+		WithUsage("gitport --version").
+		WithHandler(versionHandler).
 		Register()
 
 	if _, err := pecan.App("gitport").Launch(); err != nil {
