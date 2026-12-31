@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 )
 
 const (
@@ -25,6 +26,18 @@ type Config struct {
 	DisplayName string `json:"display_name"`
 	Host        string `json:"host"`
 	Port        string `json:"port"`
+}
+
+// ValidatePort returns a hint for an invalid port. An empty port uses the default.
+func ValidatePort(value string) string {
+	if value == "" {
+		return ""
+	}
+	port, err := strconv.Atoi(value)
+	if err != nil || port < 1 || port > 65535 {
+		return "Port must be a number between 1 and 65535"
+	}
+	return ""
 }
 
 // Dir returns the .gitport directory for a repository root.

@@ -1,9 +1,13 @@
 package main
 
 import (
+	"os"
+
 	"github.com/nim-sam/gitport/internal/cli"
 )
 
 func main() {
-	cli.Run()
+	if err := cli.Run(); err != nil {
+		os.Exit(1)
+	}
 }

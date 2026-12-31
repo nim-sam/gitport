@@ -15,7 +15,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/ssh"
 	"github.com/charmbracelet/wish"
-	"github.com/charmbracelet/wish/activeterm"
 	wishbubbletea "github.com/charmbracelet/wish/bubbletea"
 	"github.com/charmbracelet/wish/logging"
 	"github.com/charmbracelet/wish/recover"
@@ -189,13 +188,13 @@ func (s Server) Run(ctx context.Context) error {
 		wish.WithHostKeyPath(hostKeyPath),
 		wish.WithVersion("GitPort"),
 		wish.WithPublicKeyAuth(s.authorize),
-		wish.WithBanner(fmt.Sprintf("GitPort is served over ssh. Connect with: %s. Type 'exit' to disconnect.", connect)),
+		wish.WithBanner(fmt.Sprintf("GitPort is served over ssh. Connect with: %s. Type 'exit' to disconnect.\r\n", connect)),
 		wish.WithMiddleware(
 			wishbubbletea.MiddlewareWithProgramHandler(s.dashboardProgram, termenv.Ascii),
 			stoppedNotice,
-			activeterm.Middleware(), // Bubble Tea apps usually require a PTY.
-			s.gitMiddleware(),       // Serve git over the same endpoint; non-git sessions fall through to the TUI.
-			s.inviteMiddleware(),    // Register the key of a client that connected with an invite code.
+			dashboardSession(connect),
+			s.gitMiddleware(),    // Serve git over the same endpoint; non-git sessions fall through to the TUI.
+			s.inviteMiddleware(), // Register the key of a client that connected with an invite code.
 			logging.Middleware(),
 			recover.Middleware(), // Keep a panicking session from taking the server down.
 			refreshOnConnect,     // Re-announce mDNS for every inbound session.
