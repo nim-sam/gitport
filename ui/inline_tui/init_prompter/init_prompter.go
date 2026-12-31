@@ -43,12 +43,13 @@ const stepCount = int(stepReview) + 1
 
 // Model is the init wizard's bubbletea model.
 type Model struct {
-	inputs []textinput.Model
-	access selector.Model
-	step   step
-	width  int
-	height int
-	result *InitConfigMsg
+	inputs    []textinput.Model
+	access    selector.Model
+	step      step
+	width     int
+	height    int
+	result    *InitConfigMsg
+	portError string
 
 	// keySource describes the SSH key the Owner account will use, shown on
 	// the review step
@@ -64,6 +65,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 
 	case tea.KeyMsg:
+		m.portError = ""
 		switch msg.String() {
 		case "ctrl+c", "ctrl+q":
 			return m, tea.Quit
@@ -73,6 +75,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			m.step--
 		case "enter":
+			if m.step == stepPort {
+				m.portError = config.ValidatePort(m.inputs[stepPort].Value())
+				if m.portError != "" {
+					return m, nil
+				}
+			}
 			if m.step == stepReview {
 				cfg, admin := m.assemble()
 				m.result = &InitConfigMsg{Config: cfg, Admin: admin}
@@ -132,6 +140,9 @@ func (m Model) View() string {
 	case stepPort:
 		body = m.inputs[2].View()
 		hint = "Port 22 requires elevated permissions when running the server."
+		if m.portError != "" {
+			hint = m.portError
+		}
 	case stepAdminName:
 		body = m.inputs[3].View()
 		hint = "User name of the root admin. Ideally matches with your Git config.name value."
@@ -261,7 +272,7 @@ func New(width int, height int, keySource string) Model {
 	}{
 		{"Server Display Name", 64},
 		{"Binding Address", 64},
-		{"Port", 5},
+		{"Port", 64}, // Keep long input intact for validation instead of accepting its first five digits.
 		{"Username", 32},
 		{"Email Address", 128},
 	}

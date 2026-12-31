@@ -11,6 +11,8 @@ builds:
   - id: gitport
     main: ./cmd/gitport
     binary: gitport
+    ldflags:
+      - -s -w -X github.com/nim-sam/gitport/internal/cli.version={{.Version}}
     env:
       - CGO_ENABLED=0
     goos:
