@@ -31,15 +31,6 @@ GitPort is a <b> self-hosted Git server </b> designed for local area networks (L
 
 GitPort is for sharing a repository with the people on your network in a minute, without setting up a forge. Run `gitport init` and `gitport start` in the repository, send your teammates an invite command, and they clone from `<name>.local`.
 
-| | GitPort | Soft Serve | Gitea / Forgejo | Bare repo over the system's `sshd` | `git daemon` |
-| --- | --- | --- | --- | --- | --- |
-| **Setup** | Two commands in the repository | `soft serve`, with the admin key in an environment variable | Web installer, database, usually a reverse proxy | System accounts or a shared account with `authorized_keys` | One command |
-| **Per-user access** | Invite codes, four access levels | Yes | Yes | Unix permissions | None |
-| **Found on the LAN by name** | Yes, over mDNS | No | No | No | No |
-| **Interface** | SSH dashboard | SSH dashboard | Web UI | None | None |
-| **Repositories per server** | One | Many | Many | Many | Many |
-| **Maintained** | Yes | Archived in October 2026 | Yes | | |
-
 Pick a forge such as Gitea or Forgejo if you need a web UI, pull requests, issues or CI, or many repositories behind one server.
 
 ---
