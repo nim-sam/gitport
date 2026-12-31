@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-31
+
+### Added
+- Install with Homebrew on macOS and Linux: `brew install gitport-dev/tap/gitport` (#39).
+- Install with Scoop on Windows: `scoop bucket add gitport-dev https://github.com/gitport-dev/scoop-bucket`, then `scoop install gitport` (#40).
+- An end-to-end test that runs GitPort with real `git` and `ssh` on the machine itself, and GitHub Actions running it and the unit tests on Linux, macOS and Windows (#38).
+- README instructions for installing with `go install`, and a "Why GitPort?" section.
+- A social preview image for links to the repository.
+
+### Changed
+- GitPort moved to the [gitport-dev](https://github.com/gitport-dev) organization. Install it with `go install github.com/gitport-dev/gitport/cmd/gitport@latest`; the old `github.com/nim-sam/gitport` path stays at v0.1.5. Links to the old address redirect.
+- Windows release archives are `.zip` files instead of `.tar.gz`.
+
+### Fixed
+- Unit tests failing on Windows (#38).
+
 ## [0.1.5] - 2026-12-30
 
 ### Added
