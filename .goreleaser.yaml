@@ -24,6 +24,10 @@ builds:
 archives:
   - formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # Scoop installs from zip archives
+    format_overrides:
+      - goos: windows
+        formats: [zip]
     files:
       - LICENSE
       - README.md
@@ -63,6 +67,19 @@ homebrew_casks:
           on_macos do
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/gitport"]
           end
+
+# scoop bucket add nim-sam https://github.com/nim-sam/scoop-bucket
+# scoop install gitport
+scoops:
+  - name: gitport
+    repository:
+      owner: nim-sam
+      name: scoop-bucket
+    homepage: https://github.com/nim-sam/gitport
+    description: Zero-config Git server for your local network, with an SSH dashboard
+    license: MIT
+    commit_msg_template: "Updated gitport to {{ .Tag }}"
+    depends: [git]
 
 release:
   github:

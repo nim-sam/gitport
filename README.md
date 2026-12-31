@@ -47,6 +47,15 @@ brew install nim-sam/tap/gitport
 
 Homebrew installs `git` too if it is missing.
 
+### Scoop (Windows)
+
+``` powershell
+scoop bucket add nim-sam https://github.com/nim-sam/scoop-bucket
+scoop install gitport
+```
+
+Scoop installs `git` too if it is missing.
+
 ### Install with Go
 
 ``` bash
@@ -57,7 +66,7 @@ This puts `gitport` in `$(go env GOPATH)/bin`, which should be on your `PATH`. T
 
 ### Download a release
 
-Pre-built binaries for Linux, macOS and Windows (amd64 and arm64) are attached to every [release](https://github.com/nim-sam/gitport/releases). Extract the archive and put `gitport` somewhere on your `PATH`.
+Pre-built binaries for Linux, macOS and Windows (amd64 and arm64) are attached to every [release](https://github.com/nim-sam/gitport/releases). Extract the archive (a `.zip` on Windows) and put `gitport` somewhere on your `PATH`.
 
 ### Build and install
 
