@@ -2,7 +2,6 @@ package serversettings
 
 import (
 	"os"
-	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/table"
@@ -301,7 +300,7 @@ func (m *Model) save() {
 		Port:        strings.TrimSpace(m.inputs[2].Value()),
 	}
 
-	if errMsg := validate(cfg); errMsg != "" {
+	if errMsg := config.ValidatePort(cfg.Port); errMsg != "" {
 		m.errMsg = errMsg
 		return
 	}
@@ -325,17 +324,6 @@ func (m *Model) save() {
 	for i := range m.inputs {
 		m.inputs[i].Blur()
 	}
-}
-
-func validate(cfg config.Config) string {
-	if cfg.Port == "" {
-		return ""
-	}
-	port, err := strconv.Atoi(cfg.Port)
-	if err != nil || port < 1 || port > 65535 {
-		return "Port must be a number between 1 and 65535"
-	}
-	return ""
 }
 
 func (m *Model) focusInput(index int) {
