@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -77,6 +78,7 @@ func TestFindNone(t *testing.T) {
 func TestDisplay(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // the home folder on Windows
 
 	if got := Display(filepath.Join(home, ".ssh", "id_ed25519.pub")); got != filepath.Join("~", ".ssh", "id_ed25519.pub") {
 		t.Errorf("got %q", got)
@@ -94,13 +96,13 @@ func TestCreate(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Permissions match ssh-keygen
+	// Permissions match ssh-keygen. Windows has no Unix permission bits
 	for path, want := range map[string]os.FileMode{dir: 0o700, NewKeyPath(dir): 0o600, NewKeyPath(dir) + ".pub": 0o644} {
 		info, err := os.Stat(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := info.Mode().Perm(); got != want {
+		if got := info.Mode().Perm(); got != want && runtime.GOOS != "windows" {
 			t.Errorf("%s: mode %o, want %o", filepath.Base(path), got, want)
 		}
 	}

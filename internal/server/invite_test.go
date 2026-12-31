@@ -33,6 +33,13 @@ func startTestServer(t *testing.T) string {
 	if err := database.Init(root); err != nil {
 		t.Fatal(err)
 	}
+	// Close the database once the server stops, before the temporary root is
+	// removed: Windows cannot delete a file that is still open
+	t.Cleanup(func() {
+		if sqlDB, err := database.DB.DB(); err == nil {
+			sqlDB.Close()
+		}
+	})
 	repository.Migrate()
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
