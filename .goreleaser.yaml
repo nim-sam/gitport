@@ -43,6 +43,27 @@ changelog:
       - "merge pull request"
       - "Merge branch"
 
+# brew install nim-sam/tap/gitport
+homebrew_casks:
+  - name: gitport
+    repository:
+      owner: nim-sam
+      name: homebrew-tap
+    homepage: https://github.com/nim-sam/gitport
+    description: Zero-config Git server for your local network, with an SSH dashboard
+    license: MIT
+    commit_msg_template: "Updated gitport to {{ .Tag }}"
+    dependencies:
+      - formula: git
+    hooks:
+      post:
+        # The binary is not notarized, so remove the quarantine macOS puts on
+        # downloads, or Gatekeeper refuses to run it
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/gitport"]
+          end
+
 release:
   github:
     owner: nim-sam

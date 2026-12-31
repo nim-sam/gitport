@@ -39,6 +39,14 @@ Pick a forge such as Gitea or Forgejo if you need a web UI, pull requests, issue
 
 GitPort needs `git` on the machine running the server. Building it yourself also needs Go 1.26 or later.
 
+### Homebrew (macOS and Linux)
+
+``` bash
+brew install nim-sam/tap/gitport
+```
+
+Homebrew installs `git` too if it is missing.
+
 ### Install with Go
 
 ``` bash
