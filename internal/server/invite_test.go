@@ -87,7 +87,7 @@ func dial(addr, user string, signer gossh.Signer) (*gossh.Client, error) {
 }
 
 // runSession opens a session without a PTY and returns its stderr. The
-// session is refused by activeterm after the invite middleware has run, which
+// session is refused by dashboardSession after the invite middleware has run, which
 // is all these tests need.
 func runSession(t *testing.T, client *gossh.Client) string {
 	t.Helper()
