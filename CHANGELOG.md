@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-12-30
+
+### Added
+- README instructions for installing with `go install github.com/nim-sam/gitport/cmd/gitport@latest`, and a "Why GitPort?" section.
+- A social preview image for links to the repository.
+
+### Fixed
+- `gitport` exiting with status 0 when a command failed, so scripts and service managers could not tell it had failed (#33, thanks @quantai1314).
+- The init wizard accepting invalid ports such as `abc` or `99999`, which only failed later when `gitport start` could not bind. It now stays on the port step with a hint, using the same check as the dashboard (#34, thanks @jamalstingray).
+
 ## [0.1.5] - 2026-12-30
 
 ### Added
